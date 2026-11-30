@@ -36,18 +36,34 @@ const SHOW_EPISODES = [
 // Number the remaining interviews 1, 2, 3… (oldest = 1) with no gaps.
 const RENUMBER = true;
 
-// Your links. Empty ones are TODO: until filled in, Spotify / Apple / YouTube
-// point to a search for the show, and Instagram is hidden.
+// Your channels. These two are used everywhere: the pillars, the host strip's
+// Instagram button, the footer's YouTube button, and "Watch on YouTube" on this
+// week's card when the episode's show notes have no YouTube link of their own.
+const YOUTUBE_URL = 'https://www.youtube.com/@TheAnanyaSubramanianShow';
+const INSTAGRAM_URL = 'https://www.instagram.com/theananyasubramanianshow/';
+
+// All your links. Empty ones are TODO: until filled in, Spotify / Apple point
+// to a search for the show.
 const LINKS = {
   linkedin: 'https://www.linkedin.com/in/ananya-subramanian-3b38621aa/',
-  youtube: '',   // TODO: e.g. 'https://www.youtube.com/@yourchannel'
-  instagram: '', // TODO: e.g. 'https://www.instagram.com/yourhandle/'
+  youtube: YOUTUBE_URL,
+  instagram: INSTAGRAM_URL,
   spotify: '',   // TODO: e.g. 'https://open.spotify.com/show/XXXXXXXX'
   apple: '',     // TODO: e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
 };
 
-const PAGE_SIZE = 9;       // "All episodes" load-more step
-const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
+// How many guest tiles to show at first, and per "Show more guests".
+const PAGE_SIZE = 8;
+
+// NEWSLETTER ("Sign me up" popup + footer link) ----------------------------
+// TODO: paste the form-action URL from your email service (Buttondown, Kit,
+// Mailchimp, Substack, …). While this is empty, the popup and link stay hidden.
+const NEWSLETTER_FORM_URL = '';
+// The name your service expects for the email field (usually 'email';
+// Mailchimp uses 'EMAIL').
+const NEWSLETTER_EMAIL_FIELD = 'email';
+// Seconds before the popup opens by itself (once per visitor, then again after 30 days).
+const NEWSLETTER_DELAY_SECONDS = 20;
 
 /* ========================================================================== */
 
@@ -139,15 +155,27 @@ const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
     return OTHER;
   }
 
-  function blurbOf(desc) {
-    if (!desc) return '';
-    const sentences = desc.match(/[^.!?]+[.!?]+/g) || [desc];
-    let out = '';
-    for (const s of sentences) {
-      if ((out + s).length > 240 && out) break;
-      out += s;
+  // Name shown on the cover and tiles: the matcher above first, then the text
+  // after "with", or before " | " / " - ", then the whole title.
+  function displayGuest(title) {
+    const found = guestFromTitle(title);
+    if (found) return found;
+    let m;
+    if ((m = title.match(/\bwith\s+(.+)$/i)) && m[1].length <= 40) return m[1].trim();
+    for (const sep of [' | ', ' - ']) {
+      const i = title.indexOf(sep);
+      if (i > 0 && i <= 40) return title.slice(0, i).trim();
     }
-    return out.trim().slice(0, 260);
+    return title;
+  }
+
+  // Cover quote: the first sentence of the show notes (no emoji or hashtags).
+  function quoteOf(desc) {
+    if (!desc) return '';
+    const clean = desc.replace(/^[^\p{L}\p{N}“"']+/u, '').replace(/#\w+/g, '').trim();
+    const first = (clean.match(/^.+?[.!?](?=\s|$)/) || [clean])[0].trim();
+    if (first.length <= 200) return first;
+    return first.slice(0, 200).replace(/\s+\S*$/, '') + '…';
   }
 
   /* ---------- feed parsing ---------- */
@@ -172,9 +200,8 @@ const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
       return {
         id: 'ep' + i,
         title,
-        guest: guestFromTitle(title),
-        blurb: blurbOf(desc),
-        searchText: norm(title + ' ' + desc),
+        guest: displayGuest(title),
+        quote: quoteOf(desc) || title,
         audio: enclosure ? enclosure.getAttribute('url') : '',
         image: (imgEl && imgEl.getAttribute('href')) || chImg || LOGO,
         feedNum: isNaN(epNum) ? null : epNum,
@@ -220,9 +247,8 @@ const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
     ['Sample: Captaincy at twenty-one', 'Cricket', 40],
     ['Sample: Telling sport stories online', 'Football', 36],
   ].map(([title, sport, minutes], i) => ({
-    id: 'sample' + i, title, guest: 'Sample Guest', sport, minutes, seconds: minutes * 60,
-    blurb: 'Sample episode shown because the live feed could not be reached. Real interviews load automatically from the RSS feed.',
-    searchText: norm(title + ' ' + sport), audio: '', image: LOGO, feedNum: null, link: '', youtube: '',
+    id: 'sample' + i, title, guest: `Sample guest ${i + 1}`, sport, minutes, seconds: minutes * 60,
+    quote: title.replace('Sample: ', ''), audio: '', image: LOGO, feedNum: null, link: '', youtube: '',
     date: new Date(Date.now() - i * 864e6),
   }));
 
@@ -242,169 +268,254 @@ const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
     return { episodes: interviewsOnly(SAMPLE), sample: true };
   }
 
-  /* ---------- rendering ---------- */
+  /* ---------- small display helpers ---------- */
   const sportLabel = (s) => (s === OTHER ? 'Interview' : s);
-  const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
+  const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const epLabel = (ep) => (ep.num != null ? `Ep. ${ep.num}` : '');
+  const join = (...bits) => bits.filter(Boolean).join(' · ');
 
-  function card(ep, featured = false) {
-    const ep_ = ep.num != null ? `EP. ${ep.num} · ` : '';
-    const title = ep.link
-      ? `<a href="${esc(ep.link)}" target="_blank" rel="noopener">${esc(ep.title)}</a>`
-      : `<a href="#episodes" data-play="${ep.id}">${esc(ep.title)}</a>`;
-    const playBtn = ep.audio
-      ? `<button class="play" type="button" data-play="${ep.id}" aria-label="Play episode${ep.num != null ? ' ' + ep.num : ''}: ${esc(ep.title)}">${playIcon}</button>`
+  // Shrink an element's font-size until it fits its box (no sideways overflow,
+  // at most `lines` lines). Runs again on resize and once web fonts load.
+  function fitText(el, { lines = 3, min = 24 } = {}) {
+    if (!el) return;
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const tooBig = () => {
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || size;
+      return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > lh * lines + 4;
+    };
+    let guard = 80;
+    while (tooBig() && size > min && guard--) {
+      size = Math.max(min, size * 0.94);
+      el.style.fontSize = `${size}px`;
+    }
+  }
+
+  /* ---------- state ---------- */
+  const state = { all: [], cover: null, previous: [], filter: 'All', shown: PAGE_SIZE };
+
+  /* ---------- 3. ON AIR card: "Episode N with [newest guest]" ---------- */
+  function renderOnAir(ep) {
+    const el = $('#onair-ep');
+    if (!ep) { el.textContent = ''; return; }
+    el.textContent = ep.num != null ? `Episode ${ep.num} with ${ep.guest}` : `Latest episode with ${ep.guest}`;
+  }
+
+  /* ---------- 4. previous guests ---------- */
+  function tile(ep, i) {
+    const meta = join(sportLabel(ep.sport), epLabel(ep), ep.date ? dateFmt.format(ep.date) : '');
+    const playable = !!ep.audio;
+    const tag = playable ? 'button' : 'div';
+    const attrs = playable
+      ? `type="button" data-play="${ep.id}" aria-label="Play ${esc(join(epLabel(ep), ep.guest))}"`
       : '';
-    const meta = `<div class="card__meta"><span><b>${ep_}${esc(sportLabel(ep.sport))}</b></span><span>${ep.minutes ? `${ep.minutes} min` : ''}</span></div>`;
-    const yt = ep.youtube ? `<a class="card__yt" href="${esc(ep.youtube)}" target="_blank" rel="noopener">Watch on YouTube ↗</a>` : '';
     return `
-      <article class="card${featured ? ' card--featured' : ''} reveal">
-        <div class="card__media frame">
-          <img src="${esc(ep.image)}" alt="Episode artwork: ${esc(ep.title)}" loading="lazy" decoding="async" width="600" height="600">
-          ${playBtn}
-        </div>
-        <div class="card__body">
-          ${featured ? '<span class="card__tag">Newest interview</span>' : ''}
-          ${meta}
-          <h3 class="card__title">${title}</h3>
-          <p class="card__guest">${ep.guest ? 'with ' + esc(ep.guest) : ''}</p>
-          <p class="card__blurb">${esc(ep.blurb)}</p>
-          ${yt}
-        </div>
-      </article>`;
+      <${tag} class="tile${audio.dataset.id === ep.id ? ' is-playing' : ''}" ${attrs} style="--d:${i % PAGE_SIZE}">
+        <span class="tile__media">
+          <img class="art" src="${esc(ep.image)}" alt="" loading="lazy" decoding="async" width="400" height="400">
+        </span>
+        <span class="tile__name">${esc(ep.guest)}</span>
+        <span class="tile__meta">${esc(meta)}</span>
+      </${tag}>`;
   }
 
-  function renderFilmstrip(eps) {
-    const track = $('#filmstrip');
-    const latest = eps.slice(0, FILMSTRIP_COUNT);
-    const frames = (aria) => latest.map((ep, i) => `
-      <div class="film-frame frame"${aria ? ' aria-hidden="true"' : ''}>
-        <img src="${esc(ep.image)}" alt="${aria ? '' : 'Artwork: ' + esc(ep.title)}" loading="lazy" decoding="async" width="300" height="400">
-        <span class="film-frame__num">${pad(i + 1)}</span>
-        <span class="film-frame__sport">${esc(sportLabel(ep.sport))}</span>
-      </div>`).join('');
-    track.innerHTML = latest.length ? frames(false) + frames(true) : '';
+  function filtered() {
+    return state.previous.filter((ep) => state.filter === 'All' || ep.sport === state.filter);
   }
 
-  function renderPlaceholders() {
-    const blank = Array.from({ length: 8 }, (_, i) => `
-      <div class="film-frame frame film-frame--empty" aria-hidden="true"><span class="film-frame__num">${pad((i % 8) + 1)}</span></div>`).join('');
-    $('#filmstrip').innerHTML = blank + blank;
-  }
-
-  const state = { all: [], filter: 'All', query: '', shown: PAGE_SIZE };
-
-  function renderAll() {
-    const q = norm(state.query);
-    const list = state.all.filter((ep) =>
-      (state.filter === 'All' || ep.sport === state.filter) && (!q || ep.searchText.includes(q) || norm(ep.guest).includes(q)));
-    const grid = $('#all-grid');
+  function renderTiles() {
+    const list = filtered();
+    const grid = $('#tiles');
     grid.innerHTML = list.length
-      ? list.slice(0, state.shown).map((ep) => card(ep)).join('')
-      : '<p class="empty">No interviews match that yet. Try another sport or search.</p>';
-    $('#all-count').textContent = list.length
-      ? `Showing ${Math.min(state.shown, list.length)} of ${list.length} interview${list.length === 1 ? '' : 's'}`
-      : '';
-    $('#load-more').hidden = state.shown >= list.length;
+      ? list.slice(0, state.shown).map(tile).join('')
+      : '<p class="empty">More guests coming soon.</p>';
+    $('#guests-count').textContent = `${list.length} conversation${list.length === 1 ? '' : 's'}`;
+    $('#more').hidden = state.shown >= list.length;
     observe(grid);
   }
 
-  function renderFilters() {
-    const present = new Set(state.all.map((e) => e.sport));
-    const order = [...SPORTS.map(([n]) => n), OTHER].filter((s) => present.has(s));
-    const pills = ['All', ...order];
-    $('#filters').innerHTML = pills.map((s) =>
-      `<button class="filter" type="button" data-sport="${esc(s)}" aria-pressed="${s === state.filter}">${esc(s === OTHER ? 'Other' : s)}</button>`).join('');
+  function renderChips() {
+    const present = new Set(state.previous.map((e) => e.sport));
+    const sports = [...SPORTS.map(([n]) => n), OTHER].filter((s) => present.has(s));
+    const chips = $('#chips');
+    // A single sport needs no filter row.
+    chips.hidden = sports.length < 2;
+    chips.innerHTML = ['All', ...sports].map((s) =>
+      `<button class="chip" type="button" data-sport="${esc(s)}" aria-pressed="${s === state.filter}">${esc(s === OTHER ? 'Other' : s)}</button>`).join('');
   }
 
-  function render(eps, isSample) {
-    state.all = eps;
-    const status = $('#feed-status');
-    status.textContent = isSample ? 'Showing sample episodes: the live feed could not be reached.' : '';
-    if (!eps.length) {
-      $('#featured').innerHTML = '<p class="empty">New interviews are on the way.</p>';
-      $('#filmstrip').innerHTML = '';
-      return;
+  /* ---------- 4. this week's guest ---------- */
+  function renderWeek(ep) {
+    const section = $('#week');
+    if (!ep) { section.hidden = true; return; }
+    section.hidden = false;
+    const img = $('#week-img');
+    img.src = ep.image;
+    img.alt = `Episode artwork: ${ep.title}`;
+    $('#week-meta').textContent = join(epLabel(ep), sportLabel(ep.sport), ep.minutes ? `${ep.minutes} min` : '');
+    $('#week-name').textContent = ep.guest;
+    const q = $('#week-quote');
+    const quote = ep.quote && ep.quote !== ep.title ? ep.quote : '';
+    q.textContent = quote ? `“${quote}”` : '';
+    q.hidden = !quote;
+    $('#week-play').hidden = !ep.audio;
+    const yt = $('#week-yt');
+    // The episode's own video if its show notes link one, otherwise the channel.
+    const ytHref = ep.youtube || LINKS.youtube;
+    yt.hidden = !ytHref;
+    if (ytHref) {
+      yt.href = ytHref;
+      yt.setAttribute('aria-label', ep.youtube
+        ? `Watch this episode with ${ep.guest} on YouTube (opens in a new tab)`
+        : 'Watch The Ananya Subramanian Show on YouTube (opens in a new tab)');
     }
-    $('#featured').innerHTML = card(eps[0], true);
-    $('#next-grid').innerHTML = eps.slice(1, 4).map((ep) => card(ep)).join('');
-    renderFilmstrip(eps);
-    renderFilters();
-    renderAll();
-    observe($('#episodes'));
+    fitText($('#week-name'), { lines: 3, min: 30 });
   }
 
-  /* ---------- audio player ---------- */
-  const player = $('#player');
-  const audio = $('#audio');
-  const seek = $('#player-seek');
-  let seeking = false;
-
-  function openPlayer(ep) {
-    if (!ep || !ep.audio) { $('#episodes').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); return; }
-    if (audio.dataset.id !== ep.id) {
-      audio.src = ep.audio;
-      audio.dataset.id = ep.id;
-      $('#player-title').textContent = (ep.num != null ? `Ep. ${ep.num} · ` : '') + ep.title;
-      $('#player-art').src = ep.image;
-      seek.value = 0;
-      $('#player-time').textContent = `0:00 / ${fmtTime(ep.seconds)}`;
-    }
-    player.hidden = false;
-    document.body.classList.add('player-open');
-    void player.offsetWidth; // commit the hidden position so the slide-up transition runs
-    player.classList.add('open');
-    audio.play().catch(() => {});
+  function render(episodes, isSample) {
+    state.all = episodes;
+    $('#feed-status').textContent = isSample ? 'Showing sample guests: the live feed could not be reached.' : '';
+    state.cover = episodes[0] || null;
+    $('#play-latest').disabled = !(state.cover && state.cover.audio);
+    renderOnAir(state.cover);
+    renderWeek(state.cover);
+    state.previous = episodes.slice(1); // everyone before this week's guest
+    renderChips();
+    renderTiles();
   }
-  function closePlayer() {
-    audio.pause();
-    player.classList.remove('open');
-    document.body.classList.remove('player-open');
-    setTimeout(() => { if (!player.classList.contains('open')) player.hidden = true; }, reduceMotion ? 0 : 700);
-  }
-  audio.addEventListener('play', () => { player.classList.add('playing'); $('#player-toggle').setAttribute('aria-label', 'Pause'); });
-  audio.addEventListener('pause', () => { player.classList.remove('playing'); $('#player-toggle').setAttribute('aria-label', 'Play'); });
-  audio.addEventListener('timeupdate', () => {
-    if (!seeking && audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
-    $('#player-time').textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
-  });
-  seek.addEventListener('input', () => { seeking = true; if (audio.duration) $('#player-time').textContent = `${fmtTime((seek.value / 100) * audio.duration)} / ${fmtTime(audio.duration)}`; });
-  seek.addEventListener('change', () => { if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration; seeking = false; });
-  $('#player-toggle').addEventListener('click', () => (audio.paused ? audio.play().catch(() => {}) : audio.pause()));
-  $('#player-close').addEventListener('click', closePlayer);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !player.hidden) closePlayer(); });
 
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-play]');
-    if (!t) return;
-    e.preventDefault();
-    openPlayer(state.all.find((ep) => ep.id === t.dataset.play));
-  });
-  $('#watch-latest').addEventListener('click', () => openPlayer(state.all[0]));
-
-  /* ---------- filters, search, load more ---------- */
-  $('#filters').addEventListener('click', (e) => {
+  $('#chips').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sport]');
     if (!b) return;
     state.filter = b.dataset.sport;
     state.shown = PAGE_SIZE;
-    $$('.filter').forEach((f) => f.setAttribute('aria-pressed', String(f === b)));
-    renderAll();
+    $$('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+    renderTiles();
   });
-  let searchTimer;
-  $('#search').addEventListener('input', (e) => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { state.query = e.target.value; state.shown = PAGE_SIZE; renderAll(); }, 150);
+  $('#more').addEventListener('click', () => {
+    const first = state.shown;
+    state.shown += PAGE_SIZE;
+    renderTiles();
+    const next = $$('#tiles .tile')[first];
+    if (next) next.focus({ preventScroll: true });
   });
-  $('#load-more').addEventListener('click', () => { state.shown += PAGE_SIZE; renderAll(); });
+
+  /* ---------- 8. mini player ---------- */
+  const player = $('#player');
+  const audio = $('#audio');
+  const seek = $('#player-seek');
+  const toggle = $('#player-toggle');
+  let seeking = false;
+
+  function syncPlaying() {
+    const playing = !audio.paused && !audio.ended;
+    const id = audio.dataset.id;
+    player.classList.toggle('playing', playing);
+    toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    $$('#tiles .tile').forEach((t) => t.classList.toggle('is-playing', t.dataset.play === id));
+    const weekOn = playing && state.cover && id === state.cover.id;
+    $('#week-play').classList.toggle('playing', !!weekOn);
+    $('#week-play .label').textContent = weekOn ? 'Pause' : 'Play episode';
+  }
+
+  function playEpisode(ep) {
+    if (!ep || !ep.audio) return;
+    if (audio.dataset.id === ep.id) {
+      if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+    } else {
+      audio.src = ep.audio;
+      audio.dataset.id = ep.id;
+      $('#player-title').textContent = join(ep.guest, epLabel(ep));
+      $('#player-art').src = ep.image;
+      seek.value = 0;
+      $('#player-time').textContent = '0:00';
+      audio.play().catch(() => {});
+    }
+    player.hidden = false;
+    document.body.classList.add('has-player');
+    void player.offsetWidth; // commit the off-screen position so the slide-up runs
+    player.classList.add('open');
+    syncPlaying();
+  }
+
+  function closePlayer() {
+    audio.pause();
+    player.classList.remove('open');
+    document.body.classList.remove('has-player');
+    setTimeout(() => { if (!player.classList.contains('open')) player.hidden = true; }, reduceMotion ? 0 : 600);
+  }
+
+  ['play', 'pause', 'ended'].forEach((ev) => audio.addEventListener(ev, syncPlaying));
+  audio.addEventListener('timeupdate', () => {
+    if (!seeking && audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
+    $('#player-time').textContent = fmtTime(audio.currentTime);
+  });
+  seek.addEventListener('input', () => {
+    seeking = true;
+    if (audio.duration) $('#player-time').textContent = fmtTime((seek.value / 100) * audio.duration);
+  });
+  seek.addEventListener('change', () => {
+    if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration;
+    seeking = false;
+  });
+  toggle.addEventListener('click', () => (audio.paused ? audio.play().catch(() => {}) : audio.pause()));
+  $('#player-close').addEventListener('click', closePlayer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !player.hidden) closePlayer(); });
+
+  // Intro button always starts (or resumes) the newest episode, never pauses it.
+  $('#play-latest').addEventListener('click', () => {
+    const ep = state.cover;
+    if (ep && audio.dataset.id === ep.id && !audio.paused) { player.hidden = false; return; }
+    playEpisode(ep);
+  });
+
+  /* ---------- 2. intro video ---------- */
+  (function introVideo() {
+    const v = $('#intro-video');
+    const btn = $('#intro-pause');
+    if (!v || reduceMotion) return; // reduced motion: the poster image stays, no video loads
+    const wide = window.matchMedia('(min-width: 601px)');
+    let userPaused = false;
+    const pick = () => {
+      const src = wide.matches ? v.dataset.landscape : v.dataset.vertical;
+      if (v.dataset.current === src) return;
+      v.dataset.current = src;
+      v.classList.remove('ready');
+      v.poster = wide.matches ? v.dataset.posterLandscape : v.dataset.posterVertical;
+      v.src = src;
+      v.load();
+      if (!userPaused) v.play().catch(() => {});
+    };
+    v.addEventListener('playing', () => { v.classList.add('ready'); btn.hidden = false; });
+    v.addEventListener('pause', () => { btn.classList.add('paused'); btn.setAttribute('aria-label', 'Play intro video'); });
+    v.addEventListener('play', () => { btn.classList.remove('paused'); btn.setAttribute('aria-label', 'Pause intro video'); });
+    btn.addEventListener('click', () => {
+      userPaused = !v.paused;
+      if (v.paused) v.play().catch(() => {}); else v.pause();
+    });
+    // Save battery: pause while scrolled out of view (unless the visitor paused it).
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([en]) => {
+        if (userPaused) return;
+        if (en.isIntersecting) v.play().catch(() => {}); else v.pause();
+      }, { threshold: 0.15 }).observe(v);
+    }
+    if (wide.addEventListener) wide.addEventListener('change', pick); else wide.addListener(pick);
+    pick();
+  })();
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-play]');
+    if (t) playEpisode(state.all.find((ep) => ep.id === t.dataset.play));
+  });
 
   /* ---------- links ---------- */
   const showQ = encodeURIComponent('The Ananya Subramanian Show');
   const linkFor = {
     linkedin: LINKS.linkedin,
+    instagram: LINKS.instagram,
     youtube: LINKS.youtube || `https://www.youtube.com/results?search_query=${showQ}`,
     spotify: LINKS.spotify || `https://open.spotify.com/search/${showQ}/podcasts`,
     apple: LINKS.apple || `https://podcasts.apple.com/us/search?term=${showQ}`,
-    instagram: LINKS.instagram,
     rss: FEED_URL,
   };
   $$('[data-link]').forEach((a) => {
@@ -413,116 +524,32 @@ const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
   });
   $('#year').textContent = new Date().getFullYear();
 
-  /* ---------- HUD: timecode, clock, scramble ---------- */
-  const t0 = performance.now();
-  const tc = $('#timecode');
-  const tickTimecode = () => {
-    const ms = performance.now() - t0;
-    const s = Math.floor(ms / 1000);
-    tc.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(Math.floor((ms % 1000) / (1000 / 24)))}`;
-  };
-  setInterval(tickTimecode, reduceMotion ? 1000 : 1000 / 24);
-  tickTimecode();
-
-  const clockFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-  const clock = $('#clock');
-  const tickClock = () => { clock.textContent = clockFmt.format(new Date()); };
-  setInterval(tickClock, 1000);
-  tickClock();
-
-  (function scramble() {
-    const el = $('#scramble');
-    const final = el.textContent;
-    if (reduceMotion) return;
-    const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#/*';
-    const start = performance.now();
-    const total = 1500;
-    const frame = (now) => {
-      const p = Math.min(1, (now - start) / total);
-      const resolved = Math.floor(p * final.length);
-      el.textContent = final.split('').map((c, i) =>
-        (c === ' ' || i < resolved) ? c : glyphs[Math.floor(Math.random() * glyphs.length)]).join('');
-      if (p < 1) requestAnimationFrame(frame); else el.textContent = final;
+  /* ---------- newsletter popup ---------- */
+  (function newsletter() {
+    const dlg = $('#newsletter');
+    if (!NEWSLETTER_FORM_URL || !dlg || typeof dlg.showModal !== 'function') return; // stays hidden until set up
+    const form = $('#newsletter-form');
+    const KEY = 'tass-newsletter';
+    const store = {
+      get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
     };
-    requestAnimationFrame(frame);
-  })();
-
-  /* ---------- hero headline: split into masked letters ---------- */
-  const heroTitle = $('.hero__title');
-  if (!reduceMotion) {
-    let i = 0;
-    const splitNode = (node) => {
-      Array.from(node.childNodes).forEach((n) => {
-        if (n.nodeType === Node.TEXT_NODE) {
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach((word) => {
-            if (!word) return;
-            if (/^\s+$/.test(word)) { frag.appendChild(document.createTextNode(' ')); return; }
-            const w = document.createElement('span');
-            w.className = 'word';
-            for (const ch of word) {
-              const outer = document.createElement('span');
-              outer.className = 'char';
-              const inner = document.createElement('span');
-              inner.textContent = ch;
-              inner.style.setProperty('--i', i++);
-              outer.appendChild(inner);
-              w.appendChild(outer);
-            }
-            frag.appendChild(w);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === Node.ELEMENT_NODE) {
-          splitNode(n);
-        }
-      });
-    };
-    $$('[data-split]', heroTitle).forEach((line) => { line.setAttribute('aria-hidden', 'true'); splitNode(line); });
-  }
-
-  /* ---------- statement: words blur in one by one ---------- */
-  const statement = $('#statement');
-  if (!reduceMotion) {
-    let wi = 0;
-    const wrapWords = (node) => {
-      Array.from(node.childNodes).forEach((n) => {
-        if (n.nodeType === Node.TEXT_NODE) {
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach((part) => {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
-            const s = document.createElement('span');
-            s.className = 'w';
-            s.textContent = part;
-            s.style.setProperty('--i', wi++);
-            frag.appendChild(s);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === Node.ELEMENT_NODE) wrapWords(n);
-      });
-    };
-    wrapWords(statement);
-  }
-
-  /* ---------- rotating word ---------- */
-  (function rotator() {
-    const list = $('#rotator');
-    if (reduceMotion) return;
-    const items = list.children.length;
-    list.appendChild(list.children[0].cloneNode(true));
-    let idx = 0;
-    setInterval(() => {
-      idx++;
-      list.style.transition = '';
-      list.style.transform = `translateY(${-idx * 1.15}em)`;
-      if (idx === items) {
-        setTimeout(() => {
-          list.style.transition = 'none';
-          list.style.transform = 'translateY(0)';
-          idx = 0;
-        }, 850);
-      }
-    }, 2400);
+    form.action = NEWSLETTER_FORM_URL;
+    $('#newsletter-email').name = NEWSLETTER_EMAIL_FIELD;
+    const open = () => { if (!dlg.open) { $('#newsletter-thanks').hidden = true; dlg.showModal(); } };
+    $$('[data-newsletter]').forEach((b) => { b.hidden = false; b.addEventListener('click', open); });
+    $('#newsletter-close').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // click on the backdrop
+    dlg.addEventListener('close', () => store.set(KEY, String(Date.now())));
+    form.addEventListener('submit', () => {
+      store.set(`${KEY}-done`, '1');
+      $('#newsletter-thanks').hidden = false;
+      setTimeout(() => dlg.close(), 2500);
+    });
+    const last = Number(store.get(KEY)) || 0;
+    if (!store.get(`${KEY}-done`) && Date.now() - last > 30 * 864e5) {
+      setTimeout(() => { if (!document.querySelector('dialog[open]')) open(); }, NEWSLETTER_DELAY_SECONDS * 1000);
+    }
   })();
 
   /* ---------- scroll reveals ---------- */
@@ -531,16 +558,34 @@ const FILMSTRIP_COUNT = 8; // how many latest interviews fill the filmstrip
       entries.forEach((en) => {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' })
+    }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' })
     : null;
   function observe(root = document) {
-    const targets = $$('.reveal:not(.in), .hero__title:not(.in), .statement__text:not(.in)', root);
-    if (root !== document && root.matches && root.matches('.reveal:not(.in)')) targets.push(root);
+    const targets = root.matches && root.matches('.reveal, .tile')
+      ? [root]
+      : $$('.reveal:not(.in), .tile:not(.in)', root);
     targets.forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
   }
   observe();
 
+  /* ---------- fit the header name ---------- */
+  const refit = () => {
+    fitText($('#brand-name'), { lines: 1, min: 12 });
+    fitText($('#week-name'), { lines: 3, min: 30 });
+  };
+
+  /* ---------- artwork: square art fills its square box; anything else is shown whole ---------- */
+  const checkArt = (img) => {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    img.classList.toggle('art--contain', Math.abs(img.naturalWidth / img.naturalHeight - 1) > 0.02);
+  };
+  document.addEventListener('load', (e) => { if (e.target.matches && e.target.matches('img.art')) checkArt(e.target); }, true);
+  $$('img.art').forEach((img) => { if (img.complete) checkArt(img); });
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+  refit();
+
   /* ---------- go ---------- */
-  renderPlaceholders();
   loadEpisodes().then(({ episodes, sample }) => render(episodes, sample));
 })();
