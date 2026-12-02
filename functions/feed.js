@@ -1,21 +1,11 @@
 // Cloudflare Pages Function: serves the podcast RSS feed at /feed.
-// Set FEED_URL in Cloudflare Pages → Settings → Variables and Secrets.
-// The fallback below is used if it isn't set.
-
-const DEFAULT_FEED_URL = 'https://anchor.fm/s/1060d0c44/podcast/rss';
-const TTL = 900; // cache for 15 minutes
+// Set FEED_URL in Cloudflare Pages → Settings → Variables and Secrets;
+// otherwise FEED_URL from assets/site.js is used.
+import { fetchFeedXML, TTL } from './_lib/feed.js';
 
 export async function onRequestGet({ env }) {
-  const feedUrl = (env && env.FEED_URL) || DEFAULT_FEED_URL;
-
   try {
-    const upstream = await fetch(feedUrl, {
-      headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
-      cf: { cacheTtl: TTL, cacheEverything: true }, // Cloudflare edge cache
-    });
-    if (!upstream.ok) throw new Error(`Upstream ${upstream.status}`);
-
-    return new Response(await upstream.text(), {
+    return new Response(await fetchFeedXML(env), {
       headers: {
         'Content-Type': 'application/rss+xml; charset=utf-8',
         'Cache-Control': `public, max-age=${TTL}`,

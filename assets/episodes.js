@@ -1,0 +1,307 @@
+/* ==========================================================================
+   Episode data: RSS parsing, the interviews-only filter, guest names, sports,
+   slugs, show-notes cleaning and the guest tile markup.
+
+   Shared by the browser (site.js, home.js, guests.js) and the Cloudflare
+   Pages Functions (episode pages, sitemap), so it never touches the DOM.
+   Your settings (the filter lists, links, …) live at the top of site.js.
+   ========================================================================== */
+
+export const LOGO = '/assets/logo.png';
+
+// Sport tagging: the sport whose keywords appear most often in the title (counted
+// double) and the full show notes wins. Overrides and the default are in site.js.
+export const SPORTS = [
+  ['Cricket', /\b(cricket\w*|ipl|bbl|the hundred|mlc|milc|wpl|t20\w*|odi|test match)\b/i],
+  ['Football', /\b(football|soccer|premier league|nwsl|mls)\b/i],
+  ['Basketball', /\b(basketball|nba|wnba)\b/i],
+  ['Tennis', /\btennis\b/i],
+  ['Baseball', /\b(baseball|mlb)\b/i],
+  ['Athletics', /\b(track|athletics|marathon|olympic\w*)\b/i],
+];
+
+/* ---------- small helpers ---------- */
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s ?? '').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+export const join = (...bits) => bits.filter(Boolean).join(' · ');
+export const sportSlug = (s) => slugify(s);
+export const epLabel = (ep) => (ep.num != null ? `Ep. ${ep.num}` : '');
+export const episodeUrl = (ep) => `/episodes/${ep.slug}`;
+const DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+export const formatDate = (d) => (d ? DATE_FMT.format(d instanceof Date ? d : new Date(d)) : '');
+
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…' };
+export function decodeEntities(s) {
+  return String(s ?? '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      try { return String.fromCodePoint(n); } catch (err) { return m; }
+    }
+    return NAMED[e.toLowerCase()] ?? m;
+  });
+}
+
+// HTML → one line of plain text (used for search, quotes and descriptions).
+export function htmlToText(html, { keepUrls = false } = {}) {
+  let t = String(html || '')
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|li|div|h\d)>/gi, ' ')
+    .replace(/<[^>]+>/g, '');
+  t = decodeEntities(t);
+  if (!keepUrls) t = t.replace(/https?:\/\/\S+|www\.\S+/gi, '');
+  return t.replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+}
+
+const durationToSeconds = (d) => {
+  if (!d) return 0;
+  d = d.trim();
+  if (/^\d+$/.test(d)) return +d;
+  return d.split(':').map(Number).reduce((acc, n) => acc * 60 + (n || 0), 0);
+};
+
+/* ---------- guest name from the title ---------- */
+const NAME_WORD = "[A-Z][\\p{L}.'’\\-]*";
+const NAME = `${NAME_WORD}(?:\\s(?:van|de|da|von|der|del)\\s${NAME_WORD}|\\s${NAME_WORD}){0,2}`;
+const STOP = new Set(['usa', 'us', 'ipl', 'mlc', 'cricket', 'world', 'team', 'the', 'american', 'college', 'journey', 'cup',
+  'from', 'building', 'beyond', 'inside', 'leading', "women's", 'breaking', 'making', 'understanding', 'talking', 'reading',
+  'how', 'why', 'what', 'when', 'where', 'who', 'women', 'men', 'across', 'more', 'six', 'sixes', 'over', 'india', "india's", 'test', 'league', 'academy', 'show', 'podcast', 'episode']);
+const isName = (s) => {
+  const words = s.trim().split(/\s+/);
+  if (words.length < 2 || words.length > 4 || s.length > 32) return false;
+  return words.every((w) => /^(van|de|da|von|der|del)$/.test(w) || (new RegExp(`^${NAME_WORD}$`, 'u').test(w) && !STOP.has(norm(w))));
+};
+const PREFIX = /^(?:(?:USA|US|India|Team)\s+)?(?:U-?19\s+)?(?:Star|Captain|Bowler|Batter|Coach|Owner|Founder)\s+/;
+function guestFromTitle(title) {
+  const t = title.replace(/\s+/g, ' ').trim();
+  let m;
+  if ((m = t.match(/\b(?:ft\.?|feat\.?|featuring)\s+([^|:–—]+)$/i))) return m[1].trim();
+  if ((m = t.match(new RegExp(`\\bwith\\s+(${NAME})\\s*(?:\\([^)]*\\))?$`, 'u')))) return m[1];
+  const parts = t.split(/\s*(?:\||:|—|–)\s*/);
+  for (const p of parts) {
+    const seg = p.replace(PREFIX, '');
+    if ((m = seg.match(new RegExp(`^(${NAME})\\s+on\\b`, 'u'))) && !STOP.has(norm(m[1].split(' ')[0]))) return m[1];
+  }
+  if ((m = t.match(new RegExp(`(${NAME})[’']s\\s+(?:Journey|Untold|Full|Incredible|Cricket|Breakout|Story|Road|Path|Rise|\\d)`, 'u')))) {
+    const words = m[1].split(' ');
+    while (words.length && STOP.has(norm(words[0]))) words.shift();
+    const full = words.join(' ');
+    if (/^Coach\s\S/.test(full)) return full;
+    const name = full.replace(PREFIX, '');
+    if (isName(name)) return name;
+  }
+  for (const p of parts) if (isName(p.replace(PREFIX, ''))) return p.replace(PREFIX, '');
+  return '';
+}
+
+// Name shown on tiles and pages: the matcher above first, then the text
+// after "with", or before " | " / " - ", then the whole title.
+function displayGuest(title) {
+  const found = guestFromTitle(title);
+  if (found) return found;
+  let m;
+  if ((m = title.match(/\bwith\s+(.+)$/i)) && m[1].length <= 40) return m[1].trim();
+  for (const sep of [' | ', ' - ']) {
+    const i = title.indexOf(sep);
+    if (i > 0 && i <= 40) return title.slice(0, i).trim();
+  }
+  return title;
+}
+
+// The episode's headline without the guest's name, e.g.
+// "From Street Cricket in Karachi to the USA Jersey | Uzma Iftikhar" → "From Street Cricket in Karachi to the USA Jersey".
+export function roleOf(ep) {
+  if (!ep.guest || ep.guest === ep.title) return '';
+  const nameRe = ep.guest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const t = ep.title.split(/\s+\|\s+/).filter((seg) => norm(seg) !== norm(ep.guest)).join(' | ')
+    .replace(new RegExp(`\\s*\\|?\\s*(?:ft\\.?|feat\\.?|featuring)\\s+${nameRe}\\s*$`, 'i'), '')
+    .replace(new RegExp(`\\s*(?:\\||:|—|–|-)\\s*${nameRe}\\s*$`), '')
+    .replace(new RegExp(`^${nameRe}\\s*(?:\\||:|—|–|-)\\s*`), '')
+    .replace(new RegExp(`\\s+with\\s+${nameRe}\\s*$`, 'i'), '')
+    .replace(/[\s|:—–-]+$/, '')
+    .trim();
+  return t && t !== ep.guest ? t : '';
+}
+
+// Everything the feed says about an episode besides its title: the full text of
+// every field, never shortened. Text repeated in several fields counts once.
+function sportTextOf(item) {
+  const fields = ['content:encoded', 'description', 'itunes:summary', 'itunes:subtitle', 'itunes:keywords']
+    .map((name) => tagText(item, name));
+  for (const m of item.matchAll(/<category(?:\s[^>]*)?>([\s\S]*?)<\/category>/gi)) fields.push(unwrap(m[1]));
+  for (const m of item.matchAll(/<itunes:category\b[^>]*?\stext\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) fields.push(decodeEntities(m[1] ?? m[2]));
+  const texts = fields.map((f) => htmlToText(f)).filter(Boolean).sort((a, b) => b.length - a.length);
+  return texts.reduce((kept, t) => (kept.some((k) => k.includes(t)) ? kept : [...kept, t]), []).join('\n');
+}
+
+// The sport mentioned most often; title mentions count double. '' if none is mentioned.
+// On a tie, the sport listed first in SPORTS wins.
+export function detectSport(title, body) {
+  let best = '', top = 0;
+  for (const [name, re] of SPORTS) {
+    const all = new RegExp(re.source, 'gi');
+    const score = 2 * (title.match(all) || []).length + (body.match(all) || []).length;
+    if (score > top) { best = name; top = score; }
+  }
+  return best;
+}
+
+// The sports present in a list of episodes, in display order.
+export function sportsIn(episodes) {
+  const present = new Set(episodes.map((e) => e.sport));
+  const known = SPORTS.map(([name]) => name).filter((name) => present.has(name));
+  return [...new Set([...known, ...present])];
+}
+
+// Quote line: the first sentence of the show notes (no emoji or hashtags),
+// skipping any sentence that contains one of the excluded words.
+function quoteOf(desc, avoid = []) {
+  if (!desc) return '';
+  const clean = desc.replace(/^[^\p{L}\p{N}“"']+/u, '').replace(/#\w+/g, '').trim();
+  const sentences = clean.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [clean];
+  const first = (sentences.find((s) => !avoid.some((re) => re.test(s))) || '').replace(/^[^\p{L}\p{N}“"']+/u, '').trim();
+  if (first.length <= 200) return first;
+  return first.slice(0, 200).replace(/\s+\S*$/, '') + '…';
+}
+
+export function slugify(s) {
+  return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 60).replace(/-+$/, '');
+}
+
+/* ---------- RSS parsing (plain string matching, so it also runs on Cloudflare) ---------- */
+const unwrap = (v) => {
+  const c = v.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/);
+  return c ? c[1] : decodeEntities(v);
+};
+function tagText(xml, name) {
+  const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, 'i'));
+  return m ? unwrap(m[1]).trim() : '';
+}
+function tagAttr(xml, name, attr) {
+  const m = xml.match(new RegExp(`<${name}\\b[^>]*?\\s${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+  return m ? decodeEntities(m[1] ?? m[2]).trim() : '';
+}
+
+export function parseFeed(xml) {
+  xml = String(xml || '');
+  if (!/<channel[\s>]/i.test(xml)) throw new Error('No channel in feed');
+  const first = xml.search(/<item[\s>]/i);
+  const head = first > -1 ? xml.slice(0, first) : xml;
+  const chImg = tagAttr(head, 'itunes:image', 'href') || tagText(tagText(head, 'image') ? head : '', 'url') || LOGO;
+  const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+
+  return items.map((item, i) => {
+    const title = htmlToText(tagText(item, 'title'), { keepUrls: true });
+    const html = tagText(item, 'content:encoded') || tagText(item, 'description') || tagText(item, 'itunes:summary');
+    const desc = htmlToText(html);
+    const yt = (html.match(/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|live\/|shorts\/|embed\/)|youtu\.be\/)[\w\-?=&;.%]+/i) || [])[0];
+    const seconds = durationToSeconds(tagText(item, 'itunes:duration'));
+    const feedNum = parseInt(tagText(item, 'itunes:episode'), 10);
+    const pub = new Date(tagText(item, 'pubDate'));
+    return {
+      id: tagText(item, 'guid') || `ep${i}`,
+      title,
+      guest: displayGuest(title),
+      html,
+      text: desc,
+      quote: quoteOf(desc),
+      audio: tagAttr(item, 'enclosure', 'url'),
+      image: tagAttr(item, 'itunes:image', 'href') || chImg || LOGO,
+      feedNum: isNaN(feedNum) ? null : feedNum,
+      seconds,
+      minutes: seconds ? Math.round(seconds / 60) : null,
+      date: isNaN(pub) ? null : pub,
+      link: tagText(item, 'link'),
+      youtube: yt ? decodeEntities(yt) : '',
+      sportText: sportTextOf(item),
+    };
+  });
+}
+
+/* ---------- interviews-only filter, numbering and slugs ---------- */
+// `settings` = FILTER from the top of site.js.
+export function interviewsOnly(episodes, settings) {
+  const { EXCLUDE_WORDS = [], MIN_MINUTES = 0, HIDE_EPISODES = [], SHOW_EPISODES = [], RENUMBER = true,
+    SPORT_OVERRIDES = {}, DEFAULT_SPORT = 'Cricket' } = settings || {};
+  const wordRes = EXCLUDE_WORDS.filter(Boolean).map((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'));
+  const hideTitles = new Set(HIDE_EPISODES.filter((h) => typeof h === 'string').map(norm));
+  const hideNums = new Set(HIDE_EPISODES.filter((h) => typeof h === 'number' || /^\d+$/.test(h)).map(Number));
+  const showTitles = new Set(SHOW_EPISODES.map(norm));
+
+  const kept = episodes.filter((ep) => {
+    if (showTitles.has(norm(ep.title))) return true;
+    if (wordRes.some((re) => re.test(ep.title))) return false;
+    if (hideTitles.has(norm(ep.title))) return false;
+    if (ep.feedNum != null && hideNums.has(ep.feedNum)) return false;
+    if (MIN_MINUTES > 0 && ep.minutes != null && ep.minutes < MIN_MINUTES) return false;
+    return true;
+  });
+
+  kept.sort((a, b) => (b.date || 0) - (a.date || 0));
+  const used = new Set();
+  kept.forEach((ep, i) => {
+    ep.quote = quoteOf(ep.text, wordRes);
+    ep.num = RENUMBER ? kept.length - i : ep.feedNum;
+    ep.sport = SPORT_OVERRIDES[ep.num] || (ep.sportText ? detectSport(ep.title, ep.sportText) : ep.sport) || DEFAULT_SPORT;
+    // Episode page address: number + guest name, e.g. "50-uzma-iftikhar".
+    let slug = [ep.num, slugify(ep.guest || ep.title)].filter((b) => b !== null && b !== '').join('-') || `episode-${i + 1}`;
+    if (used.has(slug)) slug = `${slug}-${i + 1}`;
+    used.add(slug);
+    ep.slug = slug;
+    ep.id = slug; // the same id on every page, so the player can resume across pages
+  });
+  return kept;
+}
+
+/* ---------- show notes: keep links and basic formatting, drop everything else ---------- */
+const ALLOWED = new Set(['p', 'br', 'a', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'blockquote', 'h3', 'h4']);
+const linkify = (text) => text.replace(/\b(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)])/gi,
+  (u) => `<a href="${esc(decodeEntities(u))}" target="_blank" rel="noopener">${u}</a>`);
+
+export function sanitizeHtml(html) {
+  let src = String(html || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|iframe|object|embed|noscript|template|svg|math)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(script|style|iframe|object|embed)\b[^>]*>/gi, '');
+  // Plain-text notes: paragraphs from blank lines, line breaks, clickable links.
+  if (!/<[a-z][^>]*>/i.test(src)) {
+    return src.trim().split(/\n\s*\n/).map((p) => `<p>${linkify(esc(decodeEntities(p)).replace(/\n/g, '<br>'))}</p>`).join('');
+  }
+  let inLink = 0;
+  return src.split(/(<[^>]*>)/).map((part) => {
+    if (!part) return '';
+    if (part[0] !== '<') {
+      const text = part.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return inLink ? text : linkify(text);
+    }
+    const m = part.match(/^<\s*(\/?)\s*([a-z0-9]+)([^>]*)>$/i);
+    if (!m) return '';
+    const [, close, rawName, attrs] = m;
+    const name = rawName.toLowerCase();
+    if (!ALLOWED.has(name)) return '';
+    if (close) { if (name === 'a' && inLink) inLink--; return name === 'br' ? '' : `</${name}>`; }
+    if (name === 'br') return '<br>';
+    if (name === 'a') {
+      const h = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const href = h ? decodeEntities(h[1] ?? h[2] ?? h[3]).trim() : '';
+      inLink++;
+      return /^(https?:|mailto:)/i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">` : '<a>';
+    }
+    return `<${name}>`;
+  }).join('');
+}
+
+/* ---------- guest tile (same markup in the browser and on episode pages) ---------- */
+export function tileHTML(ep, i = 0) {
+  const meta = join(ep.sport, epLabel(ep), formatDate(ep.date));
+  return `
+      <a class="tile" href="${esc(episodeUrl(ep))}" style="--d:${i % 12}">
+        <span class="tile__media"><img class="art" src="${esc(ep.image)}" alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+        <span class="tile__name">${esc(ep.guest)}</span>
+        <span class="tile__meta">${esc(meta)}</span>
+      </a>`;
+}
+
+// What the browser's mini player needs to know about an episode.
+export const playerData = (ep) => ({ id: ep.slug, slug: ep.slug, title: ep.title, guest: ep.guest, num: ep.num, audio: ep.audio, image: ep.image });

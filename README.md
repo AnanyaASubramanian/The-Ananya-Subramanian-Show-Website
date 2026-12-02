@@ -1,156 +1,136 @@
 # The Ananya Subramanian Show — website
 
-The site for **The Ananya Subramanian Show**, in the "Guest Cover Story" design: a looping intro video, an ON AIR card, this week's guest, then previous guests as a wall of square artwork tiles. It's hosted on Cloudflare Pages at **theananyasubramanianshow.com**.
+The site for **The Ananya Subramanian Show**, hosted on Cloudflare Pages at **theananyasubramanianshow.com**.
 
-It's built with plain HTML, CSS and JavaScript: no framework, no build step. It was designed for phones first and tested at 360px and 390px wide.
+It's built with plain HTML, CSS and JavaScript: no framework, no build step. Episode pages and the sitemap are built from your RSS feed by small Cloudflare Pages Functions. It was designed for phones first and checked at 360, 390, 768 and 1440px wide.
 
+## Pages
+
+| Address | File | What's on it |
+| --- | --- | --- |
+| `/` | `index.html` | Pixel-logo hero → "One guest. One long conversation. Every sport." → Guest-first (logo intro video + text) → three pillars (YouTube, Instagram, Work with me → /about) → This week's guest (Play + Episode page) → Recent guests (the 4 before this week's, "All guests →") → "Meet your host" and "Be a guest" cards |
+| `/guests` | `guests.html` | Every interview, newest first: search (guest, title and show notes), sport filter, square tiles 12 at a time + "Show more guests". The filter and search live in the address, so `/guests#cricket` or `/guests#cricket&q=karachi` can be shared. |
+| `/episodes/<slug>` | `functions/episodes/[slug].js` | One page per episode, built from the feed (see below) |
+| `/the-show` | `the-show.html` | The story behind the show, the mission, what's next |
+| `/about` | `about.html` | "About Ananya" in the nav: your photo, links, "From the NFL to every sport" (your story), and the Hosting & presenting block |
+| `/be-a-guest` | `be-a-guest.html` | The pitch, who you talk to, what to expect, and the email button |
+| any other address | `404.html` | A friendly "page not found" |
+
+Cloudflare Pages serves `about.html` at `/about` (and redirects `/about.html` there), so always link to the short addresses.
+
+## Where things live
+
+```text
+index.html, guests.html, the-show.html, about.html, be-a-guest.html, 404.html   the static pages
+assets/site.js       SETTINGS (top of the file) + header, footer, mini player, newsletter — used by every page
+assets/site.css      all styling, for every page (colours and fonts are CSS variables at the top)
+assets/episodes.js   RSS parsing, the interviews-only filter, guest names, sports, slugs, show-notes cleaning, tiles
+assets/home.js       home page: pixel-logo hero, intro video, this week's guest, recent guests
+assets/guests.js     guests page: search, sport filter, "Show more"
+assets/episode.js    episode pages: Play and Share buttons
+functions/feed.js            /feed — the RSS feed, cached 15 minutes
+functions/episodes/[slug].js /episodes/<slug> — episode pages
+functions/episodes/index.js  /episodes on its own → /guests
+functions/sitemap.xml.js     /sitemap.xml — the pages plus every episode
+functions/_lib/              shared code for the functions (fetching the feed, the page shell); not pages themselves
+robots.txt
 ```
-index.html            the page (all sections)
-assets/styles.css     all styling (colours and fonts are CSS variables at the top)
-assets/app.js         settings (at the very top) and all site logic
-assets/               logo, logo mark, host photo, intro videos + posters, favicons, share image
-functions/feed.js     Cloudflare Pages Function that serves the RSS feed at /feed
-```
 
----
+### Shared settings: the top of `assets/site.js`
 
-## Page structure (top to bottom)
+Everything you're likely to change is in one block at the top of `assets/site.js`, and the Functions read it too:
 
-1. **Header:** the logo in a dark circle, the show name, **Guests** and **Be a guest** links (hidden on screens narrower than 600px), and a dark **Listen** button that jumps to the platform links.
-2. **Intro video:** a looping, muted video in a big rounded card (at least 520px tall, up to 740px). The video itself shows the show name and tagline, so no text is laid over it. At the bottom of the card sit **Play the latest episode** (orange) and **See all guests** (outline). A small round button in the corner pauses the video.
-3. **About** (`#about`):
-   - **Slogan:** *"One guest. One long conversation. Every sport."*
-   - **ON AIR card + copy:** two columns, which stack on phones. The left column is the ON AIR card (see below). The right column is **Guest-first conversations**, three short lines, and **Meet all the guests**.
-   - **Pillars:** three columns, which stack on phones:
-     - **Long-form interviews** → **Watch on YouTube** (your channel)
-     - **Clips & social** → **Follow on Instagram**
-     - **Hosting** → Work with me (an email with the subject "Hosting enquiry")
-4. **This week's guest** (`#week`): a dark rounded card for the newest episode. The square artwork is on the left (on top on phones), and on the right are the **THIS WEEK** pill, "Ep. N · Sport · NN min", the guest's name, a line from the show notes, **Play episode** and **Watch on YouTube**. That button opens the episode's own video if its show notes link one, and your channel otherwise.
-5. **Previous guests** (`#guests`): sport filter chips, then a square tile for every earlier episode, with "Sport · Ep. N · date" under the guest's name. It shows 8 at first, plus **Show more guests**. Tapping a tile plays that episode.
-6. **Host strip:** your photo, name, one-line bio, and LinkedIn and Instagram links.
-7. **Be a guest:** the dark block with the **Pitch a guest** email button.
-8. **Footer** (`#listen`): Spotify, Apple Podcasts, YouTube and RSS links, the **Get every episode by email** link, then © year and the domain.
-9. **Newsletter popup** ("Sign me up"): see below.
-10. **Mini player:** a dark bar fixed to the bottom of the screen, which appears once something plays.
+- `EMAIL`: your address. The About and Be a guest pages fill in the visible address and every "Work with me" / "Pitch yourself" email link from here.
+- `YOUTUBE_URL`, `INSTAGRAM_URL`, `LINKEDIN_URL`, `SPOTIFY_URL`, `APPLE_URL`
+- `FEED_URL`: your RSS feed
+- `FILTER`: the interviews-only rules (below)
+- `NEWSLETTER`: the "Sign me up" popup (below)
 
-### Intro video
+The header, footer and mini player are written once, in `site.js`. Static pages have empty placeholders (`<header id="site-header" data-page="…">` and `<div id="site-footer">`) that it fills in; episode pages get the same markup from the server. The current page is highlighted in the nav. On phones and small tablets (under 1000px) the page links sit in a sideways-scrolling row under the logo bar.
 
-| File | Used when |
-| --- | --- |
-| `assets/intro-landscape.mp4` + `assets/poster-landscape.jpg` | Screens wider than 600px |
-| `assets/intro-vertical.mp4` + `assets/poster-vertical.jpg` | Phones (600px and narrower) |
+## How episode pages are made
 
-- **How a video is chosen:** `app.js` picks the file by screen width and switches if the window is resized across 600px.
-- **Autoplay:** it plays muted and on loop, and pauses while it's scrolled out of view to save battery.
-- **Reduced motion:** visitors with "reduce motion" turned on see only the poster image, and no video is downloaded.
-- **Replacing the video:** keep the same filenames. If you change the ending, export a new poster frame too.
+1. A visitor (or a link preview, or Google) asks for `/episodes/50-uzma-iftikhar`.
+2. `functions/episodes/[slug].js` fetches the RSS feed (cached at Cloudflare for 15 minutes), applies the interviews-only filter and numbers the episodes, exactly as the browser does (both use `assets/episodes.js`).
+3. It finds the episode whose **slug** matches. A slug is the episode number plus the guest's name (or the title) in lowercase with dashes, e.g. `50-uzma-iftikhar`.
+4. It returns a complete page: its own `<title>`, description, canonical link and link-preview tags (the preview image is the episode's square artwork, shown whole), then the breadcrumb, artwork, details, Play / Watch on YouTube / Share, the show notes (links kept; scripts and anything unsafe removed), "Listen on", "More from [sport]" and previous / next links. The page is cached for 15 minutes.
 
-### ON AIR card
+- **Right number, wrong name** (e.g. a guest's name was corrected in the feed): it redirects to the right address.
+- **Unknown address:** a friendly 404 with a link to all guests.
+- **Feed unreachable:** a "back in a minute" page that isn't cached.
+- **Watch on YouTube** uses the YouTube link in the episode's show notes if there is one, and your channel otherwise.
 
-- **What it shows:** `assets/mic.jpg` in a 4:5 rounded card (up to 560px wide), with an orange **ON AIR** sign top-left, **NOW RECORDING** and "Episode N with [newest guest]" bottom-left, and a small sound wave bottom-right.
-- **The episode line** comes from the newest interview in the RSS feed, so it updates on its own.
-- **Motion (CSS only):** the photo slowly "breathes" (9s), an orange light sweeps across it every 6s, the ON AIR sign glows, and the wave bars move. All of it stops for visitors with "reduce motion" turned on.
-- **Replacing the photo:** keep the filename `assets/mic.jpg`. It's cropped with `object-position: center 30%`, and its alt text is in `index.html`.
+Because the numbers come from `RENUMBER`, hiding or un-hiding an older episode shifts the numbers (and so the addresses) of the ones after it. Old addresses then redirect by number, which may land on a different episode, so try to settle the hide list before sharing episode links widely.
 
-### Newsletter popup ("Sign me up")
+## Mini player
 
-**It's hidden right now.** It stays hidden until you connect an email service, so no sign-ups get lost. To turn it on:
+It appears at the bottom of every page once something plays. When you move to another page, it remembers the episode and where you were (for this browser tab) and shows a **Resume** button; browsers don't allow audio to start by itself, so it never autoplays. Closing the player forgets the episode.
 
-1. Create a newsletter in Buttondown, Kit (ConvertKit), Mailchimp or a similar service, and find its **embed form**.
-2. Copy the form's `action="…"` URL into **`NEWSLETTER_FORM_URL`** in `assets/app.js`.
-3. If the service names the email field something other than `email`, set **`NEWSLETTER_EMAIL_FIELD`**. Mailchimp uses `EMAIL`.
-
-Once it's on:
-
-- The popup opens by itself after `NEWSLETTER_DELAY_SECONDS` (20 by default).
-- Each visitor sees it once. It comes back after 30 days, or never again once they've signed up.
-- The footer link **Get every episode by email** opens it at any time.
-- Submitting sends the address to your service in a new tab, so visitors stay on your site.
-
-### How names and sports are worked out
-
-- **Guest name:** taken from the episode title.
-  - It first looks for a name pattern, such as "| Lloyd Jodah", "with Bipul Sharma", "Sindhu Sriharsha on …" or "Kevin Christian's Journey".
-  - Otherwise it uses the text after "with", or the text before " | " or " - ".
-  - If none of those work, it uses the whole title.
-- **Sport:** matched from keywords in the title, then the show notes:
-  - Cricket: cricket, IPL, BBL, The Hundred, MLC, WPL, T20
-  - Football: football, soccer, Premier League, NWSL, MLS
-  - Basketball: NBA, WNBA
-  - Tennis
-  - Baseball: MLB
-  - Athletics: track, marathon, Olympic
-
-  Episodes with no match are labelled "Interview" and filed under "Other". The keyword lists are `SPORTS` in `app.js`.
-
----
-
-## ✏️ Your TODOs: text and links to fill in
+## Your TODOs
 
 | What | Where |
 | --- | --- |
-| **One-line bio** | `index.html`: search for `TODO (Ananya)`, in the host strip. A placeholder line is there now. |
-| **Spotify** | `assets/app.js` → `LINKS.spotify`. Until you add it, the button opens a Spotify search for the show. |
-| **Apple Podcasts** | `assets/app.js` → `LINKS.apple`. Until you add it, the button opens an Apple Podcasts search. |
-| YouTube and Instagram | Already set, in `YOUTUBE_URL` and `INSTAGRAM_URL` at the top of `assets/app.js`. Change them there and every button on the page follows. |
-| LinkedIn | Already set, in `LINKS.linkedin`. |
-| **Newsletter** | `assets/app.js` → `NEWSLETTER_FORM_URL`. See "Newsletter popup" above. The popup's wording is in `index.html` (search `newsletter`). |
-| Guest-pitch and hosting emails | `index.html`: the **Pitch a guest** and **Work with me** `mailto:` links. Their subject lines are already filled in. |
+| **Spotify** and **Apple Podcasts** links | `assets/site.js` → `SPOTIFY_URL`, `APPLE_URL`. Until then those buttons open a search for the show. |
+| **Newsletter** | `assets/site.js` → `NEWSLETTER.FORM_URL`. See below. |
+| Already set | `EMAIL`, `YOUTUBE_URL`, `INSTAGRAM_URL`, `LINKEDIN_URL`, `FEED_URL` |
 
----
+### Newsletter popup ("Sign me up")
 
-## RSS feed
+It's hidden until you connect an email service, so no sign-ups get lost. Copy your service's embed-form `action="…"` URL into `NEWSLETTER.FORM_URL` in `assets/site.js` (and set `EMAIL_FIELD` to `EMAIL` for Mailchimp). Once on, it opens by itself after 20 seconds (once per visitor, again after 30 days, never after they sign up), and the footer gets a **Get every episode by email** link.
 
-Your feed is `https://anchor.fm/s/1060d0c44/podcast/rss`. If it ever changes:
+## RSS feed and the interviews-only filter
 
-- **Spotify for Creators:** your show → **Settings** → **Availability** → **RSS feed**.
-- Paste the new URL into **`FEED_URL`** at the top of `assets/app.js`, **and** into the `FEED_URL` environment variable in Cloudflare Pages.
+Your feed is `https://anchor.fm/s/1060d0c44/podcast/rss`. If it ever changes, update `FEED_URL` in `assets/site.js` **and** the `FEED_URL` environment variable in Cloudflare Pages.
 
-The page tries three sources, in order:
+Pages in the browser try `/feed` first, then the feed directly, then a few sample guests (so the layout still previews offline; a note says when samples are showing). New episodes appear on their own everywhere: this week's guest, recent guests, the guests page, a new episode page and the sitemap.
 
-1. **`/feed`**, the Cloudflare Function, which caches the feed for 15 minutes.
-2. **`FEED_URL`**, fetched directly by the browser.
-3. **Built-in sample guests**, so the layout still previews offline. A note under the pillars says when samples are showing.
-
-New episodes appear on their own: the ON AIR card shows the newest one, it becomes this week's guest, last week's guest moves to the front of the wall, and **Play the latest episode** always plays the newest.
-
----
-
-## Interviews-only filter
-
-The old analysis episodes are removed **before anything is shown**. All of the settings are at the top of `assets/app.js`:
+The old analysis episodes are removed **before anything is shown**, in the browser and on the server alike. The rules are `FILTER` in `assets/site.js`:
 
 | Setting | What it does |
 | --- | --- |
-| `EXCLUDE_WORDS = ['analy']` | Hides any episode whose title has a word *starting* with one of these, case-insensitive. |
-| `MIN_MINUTES = 10` | Hides episodes shorter than 10 minutes. The old analysis recaps run 2–7 minutes, and every interview runs 11 or more. Set it to `0` to turn it off. |
+| `EXCLUDE_WORDS: ['analy']` | Hides any episode whose title has a word *starting* with one of these, case-insensitive. Quote lines also skip any sentence containing these words. |
+| `MIN_MINUTES: 10` | Hides episodes shorter than 10 minutes (the old recaps run 2–7; every interview runs 11+). `0` turns it off. |
 | `HIDE_EPISODES` | Hides exact titles (quotes and capitals don't matter) or the feed's `itunes:episode` numbers. |
-| `SHOW_EPISODES` | Always shows these exact titles, even if a rule above would hide them. The Unni Krishnan interview, whose title contains "Analytics", is ready to uncomment here. |
-| `RENUMBER = true` | Numbers the remaining episodes 1, 2, 3… (oldest = 1) with no gaps. |
+| `SHOW_EPISODES` | Always shows these exact titles, even if a rule above would hide them. |
+| `RENUMBER: true` | Numbers the remaining episodes 1, 2, 3… (oldest = 1) with no gaps. |
 
----
+**Guest names** come from the episode title (patterns like "| Lloyd Jodah", "with Bipul Sharma", "Sindhu Sriharsha on …", "Kevin Christian's Journey"; otherwise the text after "with" or before " | " / " - "; otherwise the whole title).
+
+**Sport tags** are worked out in this order:
+
+1. `SPORT_OVERRIDES` in `FILTER` (`assets/site.js`), by the episode number shown on the site, e.g. `51: 'Tennis'`. If hiding an older episode shifts the numbers, update these too.
+2. The sport whose keywords appear most often in the title (counted double) and the full, untruncated show notes: `description`, `content:encoded`, `itunes:summary`, `itunes:subtitle`, `itunes:keywords` and categories. Text repeated in several fields counts once. The keywords are `SPORTS` in `assets/episodes.js`.
+3. `DEFAULT_SPORT` (Cricket) if no sport is mentioned.
+
+In the local preview, the browser console lists every episode's number, title and detected sport.
+
+## SEO
+
+- Every page has its own title, description, canonical address and Open Graph / Twitter tags. The default preview image is `assets/poster-landscape.jpg`; episode pages use their own square artwork (as a square "summary" card, so it isn't cropped).
+- Episode pages also carry `PodcastEpisode` structured data.
+- `/sitemap.xml` lists the five main pages and every episode; `robots.txt` points to it.
 
 ## Deploying on Cloudflare Pages
 
-1. Go to **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, then pick this repo.
-2. Set Framework preset to **None**, leave **Build command** empty, and set **Build output directory** to `/`.
-3. Under **Environment variables**, add `FEED_URL` = your RSS URL.
-4. Under **Custom domains**, add `theananyasubramanianshow.com`.
+1. **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, pick this repo.
+2. Framework preset **None**, **Build command** empty, **Build output directory** `/`.
+3. **Environment variables:** `FEED_URL` = your RSS URL.
+4. **Custom domains:** `theananyasubramanianshow.com`.
 
-Every push to `main` redeploys the site automatically. To check the feed proxy, open `https://theananyasubramanianshow.com/feed`.
+Every push to `main` redeploys. To check after a deploy, open `/feed`, `/sitemap.xml` and an episode page such as `/episodes/50-uzma-iftikhar`.
 
-**Local preview:** run `python3 -m http.server 8000` in this folder, then open <http://localhost:8000>.
+**Local preview:** episode pages and `/feed` need the Functions, so preview with Wrangler:
 
----
+```sh
+npx wrangler pages dev .
+```
+
+then open the address it prints (usually <http://localhost:8788>). A plain `python3 -m http.server` still shows the static pages, but episode links will 404.
 
 ## Design notes
 
-- **Colours** (top of `styles.css`):
-  - Paper background `#f3efe7`, ink `#141312`, muted text `#5d574f`.
-  - Cards `#fffcf6` with borders `#e2dbcf`.
-  - Accent `--accent: #f26b3a` for fills, and `--accent-ink: #b8441c` for accent-coloured text on the paper background (it passes 4.5:1 contrast).
-- **Fonts:** Barlow Condensed 800 italic for the slogan, the Guest-first heading, the pillar titles and the ON AIR sign; Fraunces for other headings; Inter for everything else.
-- **Logo:** the logo mark is white line art, so it always sits inside a dark circle.
-- **Episode artwork:** your RSS artwork is square with the guest's name designed in, so it's always shown whole. Every artwork box (tiles, this week's card, the mini player) is square, and nothing is laid over the image. The only motion is a zoom of at most 5% (a slow drift on this week's card, a 4% zoom on tile hover). If an episode's image ever isn't square, it's shown in full on a dark background instead of being cropped.
-- **Host photo:** `assets/ananya.jpg` appears only in the host strip. It's cropped with `object-position: 42% 22%`.
-- **Motion:** the intro video, the ON AIR card's animations, and the scroll reveals all switch off for visitors who've turned on "reduce motion", as does the player's equalizer.
+- **Colours** (top of `site.css`): paper `#f3efe7`, ink `#141312`, muted text `#5d574f`, cards `#fffcf6` with borders `#e2dbcf`; accent `#f26b3a` for fills and text on dark, `#b8441c` for accent text on paper (passes 4.5:1).
+- **Fonts:** Barlow Condensed 800 italic for the slogan, Guest-first, pillar titles, the big headings on The Show and About, and "Hosting & presenting"; Fraunces for headings and names; Inter for everything else.
+- **Episode artwork** is square with text designed in, so it's always shown whole: every artwork box is square, nothing is laid over it, and any image that isn't square is shown in full on dark instead of being cropped.
+- **Host photo** (`assets/ananya.jpg`, 4:5) appears on the About page and the "Meet your host" card.
+- **Motion:** the pixel-logo fly-in, intro video, Ken Burns drift on this week's artwork, and scroll reveals all switch off for visitors who've turned on "reduce motion".
