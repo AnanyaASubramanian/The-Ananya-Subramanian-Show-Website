@@ -1,0 +1,158 @@
+// Cloudflare Pages Function: /interviews/<slug>, e.g. /interviews/uzma-iftikhar.
+// Built from the RSS feed on request and cached for 15 minutes, so every
+// episode gets a real page with its own title, description and link preview.
+import { getEpisodes } from '../_lib/feed.js';
+import { renderPage, messagePage } from '../_lib/page.js';
+import {
+  esc, join, formatDate, sportSlug, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed,
+} from '../../assets/episodes.js';
+import { SITE_URL, SHOW_NAME, LINKS, ICON, extLink } from '../../assets/site.js';
+
+const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
+const isoDuration = (sec) => `PT${Math.floor(sec / 3600)}H${Math.floor((sec % 3600) / 60)}M${sec % 60}S`;
+
+export async function onRequestGet({ params, env }) {
+  const slug = String(params.slug || '').toLowerCase();
+  const path = `/interviews/${slug}`;
+
+  let episodes;
+  try {
+    episodes = await getEpisodes(env);
+  } catch (err) {
+    return messagePage({
+      status: 503, path, title: `Episode · ${SHOW_NAME}`, heading: 'This interview will be back in a minute',
+      text: "We couldn't reach the podcast feed just now. Please try again shortly, or browse the interview library.",
+    });
+  }
+
+  const i = episodes.findIndex((e) => e.interviewSlug === slug);
+  if (i === -1) {
+    return messagePage({
+      status: 404, path, title: `Episode not found · ${SHOW_NAME}`, heading: "We couldn't find that episode",
+      text: 'The link may have a typo, or the episode may have moved. Find every published interview in the library.',
+    });
+  }
+
+  const ep = episodes[i];
+  const newer = episodes[i - 1] || null;
+  const older = episodes[i + 1] || null;
+  const { role, bio, topics, quotes, clips, cover, photo, photoAlt, summary, videoUrl } = ep.details || {};
+  const image = photo || ep.image;
+  const displayImage = photo || cover || ep.image;
+  const alt = photoAlt || ep.alt;
+  let more = episodes.filter((e) => e !== ep && e.sport === ep.sport).slice(0, 4);
+  const moreTitle = more.length ? `More from ${ep.sport}` : 'More conversations';
+  if (!more.length) more = episodes.filter((e) => e !== ep).slice(0, 4);
+
+  const meta = join(ep.sport, ep.num != null ? `Episode ${ep.num}` : '', formatDate(ep.date), ep.minutes ? `${ep.minutes} min` : '');
+  const fullVideo = videoUrl || ep.youtube;
+  const ytHref = fullVideo || LINKS.youtube;
+  const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`);
+  const clipEmbeds = (clips || []).map((url, i) => videoEmbed(url, `${ep.guest} interview clip ${i + 1}`)).filter(Boolean);
+  const ytLabel = fullVideo ? `Watch this episode with ${ep.guest} on YouTube` : `Watch ${SHOW_NAME} on YouTube`;
+  const description = clip(summary || ep.quote || ep.text || role || ep.title, 155);
+  const notes = sanitizeHtml(ep.html);
+
+  const listen = [
+    ['Spotify', LINKS.spotify, `Listen to ${SHOW_NAME} on Spotify`],
+    ['Apple Podcasts', LINKS.apple, `Listen to ${SHOW_NAME} on Apple Podcasts`],
+    ['YouTube', ytHref, ytLabel],
+  ].map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
+
+  const pagerLink = (e, dir) => e ? `
+      <a class="pager__link pager__link--${dir}" href="${esc(episodeUrl(e))}">
+        <span class="pager__dir">${dir === 'prev' ? 'Previous interview' : 'Next interview'}</span>
+        <span class="pager__name">${esc(join(e.num != null ? `Ep. ${e.num}` : '', e.guest))}</span>
+      </a>` : '<span></span>';
+
+  const body = `
+  <main id="main" class="page">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/interviews">Interviews</a></li>
+        <li><a href="${esc(path)}" aria-current="page">${esc(ep.guest)}</a></li>
+      </ol>
+    </nav>
+
+    <article class="ep" aria-labelledby="ep-name">
+      <div class="ep__head">
+        <div class="ep__art">
+          <img class="${photo ? '' : 'art'}" src="${esc(displayImage)}" alt="${esc(alt)}" width="600" height="600" decoding="async" fetchpriority="high">
+        </div>
+        <div class="ep__body">
+          <p class="ep__meta">${esc(meta)}</p>
+          <h1 class="ep__name" id="ep-name">${esc(ep.guest)}</h1>
+          ${role ? `<p class="ep__role">${esc(role)}</p>` : ''}
+          <p class="ep__title">${esc(ep.title)}</p>
+          ${summary ? `<p class="ep__summary">${esc(summary)}</p>` : ''}
+          <div class="ep__actions">
+            ${ep.audio ? `<button class="btn btn--accent btn--lg play-btn" type="button" id="ep-play">${ICON.play}${ICON.pause}<span class="label">Play episode</span></button>` : ''}
+            ${extLink(ytHref, ytLabel, fullVideo ? 'Watch on YouTube' : 'Show on YouTube', 'btn btn--outline btn--lg')}
+            <button class="btn btn--outline btn--lg ep__share" type="button" id="ep-share">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="label">Share</span>
+            </button>
+          </div>
+          <p class="sr-only" id="ep-share-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      ${embed ? `<section class="ep__grid ep__full" aria-labelledby="watch-title"><h2 class="ep__h2" id="watch-title">Watch the Full Interview</h2>${embed}</section>` : ''}
+      <div class="ep__grid">
+        <section class="ep__notes" aria-labelledby="notes-title">
+          ${bio ? `<h2 class="ep__h2">About ${esc(ep.guest)}</h2><p class="prose ep__bio">${esc(bio)}</p>` : ''}
+          <h2 class="ep__h2" id="notes-title">About the Interview</h2>
+          <div class="prose">${notes || `<p>${esc(ep.title)}</p>`}</div>
+          ${topics?.length ? `<section class="ep__extra"><h3 class="ep__h2">Conversation Topics</h3><ul class="guest-steps">${topics.map((topic) => `<li>${esc(topic)}</li>`).join('')}</ul></section>` : ''}
+          ${quotes?.length ? `<section class="ep__extra"><h3 class="ep__h2">From the Interview</h3>${quotes.map((quote) => `<blockquote class="ep__quote">${esc(quote)}</blockquote>`).join('')}</section>` : ''}
+          ${clipEmbeds.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Clips</h3>${clipEmbeds.join('')}</section>` : ''}
+        </section>
+        <aside class="ep__listen" aria-labelledby="listen-on-title">
+          <h2 class="ep__h2" id="listen-on-title">Listen on</h2>
+          <ul class="pill-row">${listen}</ul>
+        </aside>
+      </div>
+    </article>
+
+    <section class="more" aria-labelledby="more-title">
+      <div class="section-head">
+        <h2 class="h2" id="more-title">${esc(moreTitle)}</h2>
+        <a class="text-link" href="/interviews${moreTitle !== 'More conversations' ? `#${sportSlug(ep.sport)}` : ''}">View All Interviews</a>
+      </div>
+      <div class="tiles tiles--four">${more.map((item) => tileHTML(item)).join('')}</div>
+    </section>
+
+    <nav class="pager" aria-label="More episodes">${pagerLink(older, 'prev')}${pagerLink(newer, 'next')}</nav>
+  </main>
+  <script type="application/json" id="episode-data">${JSON.stringify(playerData(ep)).replace(/</g, '\\u003c')}</script>`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'PodcastEpisode',
+    name: ep.title,
+    url: SITE_URL + path,
+    description,
+    image: new URL(image, SITE_URL).href,
+    ...(ep.num != null ? { episodeNumber: ep.num } : {}),
+    ...(ep.date ? { datePublished: ep.date.toISOString().slice(0, 10) } : {}),
+    ...(ep.seconds ? { timeRequired: isoDuration(ep.seconds) } : {}),
+    ...(ep.audio ? { associatedMedia: { '@type': 'MediaObject', contentUrl: ep.audio } } : {}),
+    partOfSeries: { '@type': 'PodcastSeries', name: SHOW_NAME, url: `${SITE_URL}/` },
+  };
+
+  return renderPage({
+    title: `${ep.guest} Interview · ${SHOW_NAME}`,
+    description,
+    path,
+    page: 'episode',
+    body,
+    image,
+    imageAlt: alt,
+    squareImage: true,
+    ogType: 'article',
+    jsonLd,
+    scripts: ['/assets/episode.js'],
+  });
+}
+
+export const onRequestHead = onRequestGet;

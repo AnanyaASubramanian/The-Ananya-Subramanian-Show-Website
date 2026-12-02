@@ -6,8 +6,14 @@ const OTHER_DOMAINS = new Set(REDIRECT_DOMAINS);
 
 export function onRequest({ request, next }) {
   const url = new URL(request.url);
+  const libraryPaths = ['/guests', '/guests/', '/guests.html', '/episodes', '/episodes/'];
+  const path = libraryPaths.includes(url.pathname) ? '/interviews' : url.pathname;
   if (OTHER_DOMAINS.has(url.hostname)) {
-    return Response.redirect(SITE_URL + url.pathname + url.search, 301);
+    return Response.redirect(SITE_URL + path + url.search, 301);
+  }
+  if (path !== url.pathname) {
+    url.pathname = path;
+    return Response.redirect(url.toString(), 301);
   }
   return next();
 }

@@ -5,7 +5,7 @@ import { esc } from '../../assets/episodes.js';
 import { TTL } from './feed.js';
 
 const DEFAULT_IMAGE = `${SITE_URL}/assets/poster-landscape.jpg`;
-const FONTS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,500&family=Inter:wght@400;500;600&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&amp;display=swap';
 
 export function renderPage({
   title, description, path, page = '', body,
@@ -26,7 +26,7 @@ export function renderPage({
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
-  <meta name="theme-color" content="#f3efe7">
+  <meta name="theme-color" content="#10151e">
   ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">`}
 
   <meta property="og:type" content="${esc(ogType)}">
@@ -49,7 +49,6 @@ export function renderPage({
   <link href="${FONTS}" rel="stylesheet">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="alternate" type="application/rss+xml" title="${esc(SHOW_NAME)}" href="/feed">
-  <script>document.documentElement.classList.add('js');</script>
   ${['/assets/site.js', ...scripts].map((s) => `<script type="module" src="${s}"></script>`).join('\n  ')}
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
@@ -79,7 +78,7 @@ export function messagePage({ status, title, heading, text, path }) {
       <h1 class="page-title">${esc(heading)}</h1>
       <p class="page-lead">${esc(text)}</p>
       <div class="notfound__actions">
-        <a class="btn btn--accent btn--lg" href="/guests">Browse all guests</a>
+        <a class="btn btn--accent btn--lg" href="/interviews">Browse All Interviews</a>
         <a class="btn btn--outline btn--lg" href="/">Go home</a>
       </div>
     </section>
