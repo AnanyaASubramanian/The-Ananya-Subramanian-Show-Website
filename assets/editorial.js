@@ -1,10 +1,4 @@
 /* Editorial content that can change independently of the RSS feed. */
-export const statistics = [
-  { value: '≈50', label: 'Interviews in 2026' },
-  { value: 'Virtual', label: 'Conversations across borders' },
-  { value: '2027', label: 'Expanding across sports' },
-];
-
 export const presenterBio = [
   'Ananya Subramanian is a sports interviewer, presenter and host of The Ananya Subramanian Show, a platform dedicated to uncovering the human stories behind sport.',
   'Through in-depth conversations with athletes, coaches and influential voices in the sporting world, she explores the journeys, challenges, defining moments and ambitions that extend far beyond the scoreboard.',
@@ -13,6 +7,25 @@ export const presenterBio = [
 
 export const showreelUrl = '';
 export const mediaKitUrl = '';
+export const audienceFigures = []; // { label, value, source, asOf }
+export const upcomingInterviews = []; // Public-safe { title, date, confirmed, approved }
+export const legacyCollections = {
+  'champions-and-captains': 'Champions & Captains',
+  'rising-stars': 'Rising Stars',
+  'women-in-sport': 'Women in Sport',
+  'behind-the-game': 'Behind the Game',
+  'international-athletes': 'International Athletes',
+  'leadership-and-resilience': 'Leadership & Resilience',
+  'career-journeys': 'Career Journeys',
+};
+
+export const journey = [
+  { label: '2011', title: 'From the NFL to cricket', text: 'The NFL was Ananya’s first love. Watching MS Dhoni hit the winning six for India in the Cricket World Cup opened up a second sport to follow.' },
+  { label: '2024', title: 'The American cricket story', text: 'The USA’s Super Over win against Pakistan at the T20 World Cup sparked Ananya’s curiosity about American cricket.' },
+  { label: 'Early interviews', title: 'Founding Yorker', text: 'Ananya started Yorker to ask cricketers where they came from and what the game had given them.' },
+  { label: 'The show evolves', title: 'The Ananya Subramanian Show', text: 'Those interviews became a platform for long-form conversations about the experiences that shape people in sport.' },
+  { label: '2027 goal', title: 'Multi-sport expansion', text: 'Bring the same long-form interviewing approach to more sports and connect with guests across borders.' },
+];
 export const privacyPolicyUrl = '';
 export const studio = {
   public: false,
@@ -20,16 +33,21 @@ export const studio = {
   photoAlt: '',
   videoUrl: '',
   setup: '',
+  equipment: [],
+  philosophy: '',
+  workflow: [],
 };
 export const studioIsPublic = studio.public && Boolean(studio.photo && studio.photoAlt && studio.setup);
 
-// Keys match the public interview slug. Optional fields include photo, photoAlt,
-// videoUrl, bio, topics, quotes and clips (YouTube URLs).
+// Keys are RSS GUIDs or existing interview slugs. This module is public.
+// See README.md for the optional metadata fields.
 export const featuredSlugs = ['uzma-iftikhar', 'rushil-ugarkar', 'kevin-christian'];
 export const interviewDetails = {
   'uzma-iftikhar': {
     cover: '/assets/interview-covers/uzma-iftikhar.webp',
     role: 'USA cricketer',
+    countries: [{ code: 'PK', type: 'Upbringing' }, { code: 'US', type: 'Sporting representation' }],
+    collections: ['women-in-sport', 'international-athletes', 'career-journeys'],
     bio: 'Uzma Iftikhar grew up playing street cricket in Karachi and went on to represent the United States. She took four wickets for 19 runs against Canada in her first weekend of international cricket.',
     summary: 'From street cricket in Karachi to the USA jersey.',
     topics: ['Learning the game in Karachi', 'Finding her way to international cricket', 'Her first weekend in the USA jersey'],
@@ -37,6 +55,8 @@ export const interviewDetails = {
   'rushil-ugarkar': {
     cover: '/assets/interview-covers/rushil-ugarkar.webp',
     role: 'USA cricketer',
+    countries: [{ code: 'US', type: 'Birthplace' }, { code: 'US', type: 'Sporting representation' }, { code: 'IN', type: 'Upbringing' }],
+    collections: ['champions-and-captains', 'international-athletes'],
     bio: 'Rushil Ugarkar was born in Missouri, raised in Bengaluru and went on to represent the United States in cricket.',
     summary: 'From Bengaluru to a Major League Cricket title and international cricket with the USA.',
     topics: ['Growing up in Bengaluru', 'The path to Major League Cricket', 'Representing the United States'],
@@ -44,15 +64,88 @@ export const interviewDetails = {
   'kevin-christian': {
     cover: '/assets/interview-covers/kevin-christian.webp',
     role: 'Cricketer',
+    countries: [{ code: 'GY', type: 'Played in' }, { code: 'US', type: 'Played in' }],
     bio: 'Kevin Christian played youth cricket in Guyana before finding his footing in the game in New York.',
+    collections: ['career-journeys'],
     summary: 'Six sixes in one over, and a cricket journey from Guyana to New York.',
     topics: ['Youth cricket in Guyana', 'Finding his footing in New York', 'Hitting six sixes in one over'],
   },
   'lloyd-jodah': {
     cover: '/assets/interview-covers/lloyd-jodah.webp',
     role: 'Founder, American College Cricket',
+    organization: 'American College Cricket',
+    countries: [{ code: 'US', type: 'Organization' }],
+    collections: ['behind-the-game'],
     bio: 'Lloyd Jodah founded American College Cricket.',
     summary: 'Building a future for college cricket in the United States.',
+  },
+  // These associations and roles are drawn from the show's published episode notes.
+  'a4a66795-ab3c-4b9b-b048-4defb3a809d9': { // Geetika Kodali
+    role: 'USA cricketer and former U19 captain',
+    countries: [{ code: 'US', type: 'Sporting representation' }],
+    collections: ['women-in-sport', 'champions-and-captains', 'international-athletes'],
+    topics: ['Captaincy', 'Family support', 'Handling pressure'],
+    highlights: ['Captaining the USA at the Under-19 Women’s T20 World Cup', 'Taking a hat-trick in The 6ixty'],
+  },
+  '3579abff-be66-4215-b329-0b13f5869453': { // Sindhu Sriharsha
+    role: 'Former USA Women’s national cricket captain',
+    countries: [{ code: 'IN', type: 'Upbringing' }, { code: 'US', type: 'Sporting representation' }],
+    collections: ['women-in-sport', 'champions-and-captains', 'international-athletes', 'leadership-and-resilience'],
+    topics: ['Captaincy', 'Second chances', 'Motherhood and sport'],
+  },
+  '1cfd7e88-1929-40f9-bdc1-173ff356024a': { // Sushant Modani
+    role: 'USA cricketer',
+    countries: [{ code: 'IN', type: 'Birthplace' }, { code: 'US', type: 'Sporting representation' }],
+    collections: ['international-athletes', 'leadership-and-resilience', 'career-journeys'],
+    topics: ['Selection setbacks', 'Second chances', 'International debut'],
+  },
+  '3f5ae8a8-433a-41cf-acef-a2656c3473ad': { // Bipul Sharma
+    role: 'Cricketer and 2016 IPL champion',
+    countries: [{ code: 'IN', type: 'Played in' }],
+    collections: ['champions-and-captains'],
+    highlights: ['Taking AB de Villiers’s wicket in the 2016 IPL final'],
+  },
+  '0f5e5c46-cb9e-4a1b-a30c-9649c480c49d': { // Kristopher Ramsaran
+    role: 'Cricketer and 2026 Major League Cricket champion',
+    countries: [{ code: 'TT', type: 'Guest background' }, { code: 'US', type: 'Played in' }],
+    collections: ['champions-and-captains'],
+    topics: ['Wrist-spin', 'Minor League Cricket', 'Major League Cricket'],
+  },
+  'e68c2246-06dd-4c43-9d7c-c628bc04b3d3': { // Shaheed Keshvani
+    role: 'High-performance coach and former Canada cricketer',
+    countries: [{ code: 'CA', type: 'Sporting representation' }],
+    collections: ['behind-the-game', 'international-athletes'],
+    topics: ['High-performance coaching', 'Strength and conditioning', 'Recovery'],
+  },
+  '444f3600-aa39-462c-b823-fca32429315c': { // Shubham Ranjane
+    role: 'USA cricketer',
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'US', type: 'Sporting representation' }],
+    collections: ['international-athletes'],
+    highlights: ['Making his T20I and World Cup debut for the USA at Mumbai’s Wankhede Stadium'],
+  },
+  '3cb2eaf8-bbd5-41d6-b247-232280b9232b': { // Mohor Chaudhuri
+    role: 'Sports presenter',
+    organization: 'RevSportz',
+    collections: ['women-in-sport', 'behind-the-game', 'career-journeys'],
+    topics: ['Sports broadcasting', 'Confidence on camera'],
+  },
+  'de3e6fd8-3a43-45f3-bdc0-0b0dca404485': { // Harmeet Singh
+    role: 'USA cricketer and 2012 Under-19 World Cup champion',
+    countries: [{ code: 'IN', type: 'Youth sporting representation' }, { code: 'US', type: 'Sporting representation' }],
+    collections: ['champions-and-captains', 'international-athletes'],
+    topics: ['Under-19 World Cup', '2024 T20 World Cup', 'Major League Cricket'],
+  },
+  'cb03858c-e1bc-4029-9306-80b42448b67b': { // Aditi Chudasama
+    role: 'USA Women’s cricket captain at the time of the interview',
+    countries: [{ code: 'US', type: 'Sporting representation' }],
+    collections: ['women-in-sport', 'champions-and-captains', 'international-athletes', 'leadership-and-resilience'],
+    topics: ['Captaincy', 'Women’s cricket', 'Handling pressure'],
+  },
+  '44bc03cd-bc97-4060-8923-650660eee21f': { // Ritvik Appidi
+    role: 'USA Under-19 cricketer',
+    countries: [{ code: 'US', type: 'Youth sporting representation' }],
+    collections: ['rising-stars'],
+    topics: ['Bowling craft', 'Handling pressure', 'Player development'],
   },
 };
 

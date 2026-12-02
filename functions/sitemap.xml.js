@@ -3,9 +3,10 @@
 import { getEpisodes, TTL } from './_lib/feed.js';
 import { studioIsPublic } from '../assets/editorial.js';
 import { SITE_URL } from '../assets/site.js';
+import { categoryPath, editorialCollections } from '../assets/discovery.js';
 import { episodeUrl } from '../assets/episodes.js';
 
-const STATIC = ['/', '/interviews', '/the-show', '/about', '/be-a-guest', '/work-with-me', ...(studioIsPublic ? ['/the-studio'] : [])];
+const STATIC = ['/', '/interviews', '/the-show', '/the-journey', '/media-kit', '/about', '/be-a-guest', '/work-with-me', ...(studioIsPublic ? ['/the-studio'] : [])];
 const x = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
 export async function onRequestGet({ env }) {
@@ -14,6 +15,10 @@ export async function onRequestGet({ env }) {
   const newest = episodes[0] && episodes[0].date ? episodes[0].date.toISOString().slice(0, 10) : '';
   const urls = [
     ...STATIC.map((p) => ({ loc: SITE_URL + p, lastmod: p === '/' || p === '/interviews' ? newest : '' })),
+    ...editorialCollections(episodes).map(({ slug, interviews }) => ({
+      loc: SITE_URL + categoryPath(slug),
+      lastmod: interviews[0].date?.toISOString().slice(0, 10) || '',
+    })),
     ...episodes.map((ep) => ({ loc: SITE_URL + episodeUrl(ep), lastmod: ep.date ? ep.date.toISOString().slice(0, 10) : '' })),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

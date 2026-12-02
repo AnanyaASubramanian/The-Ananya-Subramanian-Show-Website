@@ -26,6 +26,7 @@ for (const form of $$('[data-inquiry]')) {
     retry.href = mailto(form.dataset.inquiry + ' inquiry') + '&body=' + encodeURIComponent(body);
     retry.hidden = false;
     status.textContent = 'Your draft is ready. Send it from your email app to complete the inquiry.';
+    document.dispatchEvent(new CustomEvent('inquiry-draft', { detail: form.dataset.inquiry }));
     location.href = retry.href;
   });
 }
