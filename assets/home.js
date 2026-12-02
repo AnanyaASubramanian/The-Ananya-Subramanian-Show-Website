@@ -1,6 +1,15 @@
-/* Home page: pixel-logo hero, intro video, this week's guest, recent guests. */
-import { $, reduceMotion, loadEpisodes, player, bindPlayButton, observe, fitText, keepFitted } from './site.js';
-import { tileHTML, join, epLabel, episodeUrl, esc } from './episodes.js';
+/* Home page: pixel-logo hero, start here, the episode carousel. The settings are at the top of site.js. */
+import {
+  $, $$, reduceMotion, loadEpisodes, player, bindPlayButton, observe, fitText, keepFitted, isSet, ICON,
+  SPOTIFY_URL, APPLE_PODCASTS_URL, START_HERE, START_HERE_NOTES, HOOK_OVERRIDES,
+} from './site.js';
+import { hookOf, join, epLabel, episodeUrl, esc } from './episodes.js';
+
+// Listen buttons in the hero: only the ones with a real link. (Before the logo is measured.)
+for (const [name, url] of [['spotify', SPOTIFY_URL], ['apple', APPLE_PODCASTS_URL]]) {
+  const li = $(`[data-needs="${name}"]`);
+  if (li) li.hidden = !isSet(url);
+}
 
 /* ---------- hero: the logo assembles from pixels ---------- */
 (function pixelHero() {
@@ -14,6 +23,10 @@ import { tileHTML, join, epLabel, episodeUrl, esc } from './episodes.js';
   const ctx = canvas.getContext('2d');
   // Keyboard users never land on invisible buttons: show the text as soon as anything in it gets focus.
   hero.addEventListener('focusin', showText);
+  // The header's Listen button points at the buttons in here, so show them right away.
+  const toListen = () => { if (location.hash === '#listen') showText(); };
+  toListen();
+  window.addEventListener('hashchange', toListen);
   if (reduceMotion) { showText(); replayBtn.hidden = true; }
 
   const CREAM = [243, 239, 231], ORANGE = [242, 107, 58], GOLD = [233, 180, 76];
@@ -159,14 +172,16 @@ import { tileHTML, join, epLabel, episodeUrl, esc } from './episodes.js';
     // Rebuild the targets on resize; once the animation is done, it doesn't replay.
     if ('ResizeObserver' in window) {
       let pending = 0, first = true;
-      new ResizeObserver(() => {
+      const ro = new ResizeObserver(() => {
         if (first) { first = false; return; } // the initial callback; init() already laid out
         cancelAnimationFrame(pending);
         pending = requestAnimationFrame(() => {
           layout();
           if (done) { build(true); frame(performance.now()); } else { build(false); play(); }
         });
-      }).observe(hero);
+      });
+      ro.observe(hero);
+      ro.observe(stage); // the space above the text changes when fonts load
     }
   };
   img.onerror = showText;
@@ -188,61 +203,144 @@ import { tileHTML, join, epLabel, episodeUrl, esc } from './episodes.js';
   }
 })();
 
-/* ---------- logo intro video: plays only while on screen ---------- */
-(function introVideo() {
-  const v = $('#intro-video');
-  const btn = $('#intro-pause');
-  if (!v || reduceMotion) return; // reduced motion: the poster stays, no video loads
-  btn.hidden = false;
-  let userPaused = false;
-  const play = () => {
-    if (!v.getAttribute('src')) v.src = v.dataset.src;
-    v.play().catch(() => {});
-  };
-  v.addEventListener('pause', () => { btn.classList.add('paused'); btn.setAttribute('aria-label', 'Play intro video'); });
-  v.addEventListener('play', () => { btn.classList.remove('paused'); btn.setAttribute('aria-label', 'Pause intro video'); });
-  btn.addEventListener('click', () => {
-    if (v.paused) { userPaused = false; play(); } else { userPaused = true; v.pause(); }
-  });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([en]) => {
-      if (en.isIntersecting) { if (!userPaused) play(); } else if (!v.paused) v.pause();
-    }, { threshold: 0.35 }).observe(v);
-  } else {
-    play();
-  }
-})();
+const playBtn = (cls, label, text = 'Play') => `<button class="btn ${cls} play-btn" type="button" aria-label="${esc(label)}">${ICON.play}${ICON.pause}<span class="label">${text}</span></button>`;
 
-/* ---------- this week's guest + recent guests ---------- */
-function renderWeek(ep) {
-  const section = $('#week');
-  if (!ep) { section.hidden = true; return; }
-  const img = $('#week-img');
-  img.src = ep.image;
-  img.alt = `Episode artwork: ${ep.title}`;
-  $('#week-meta').textContent = join(epLabel(ep), ep.sport, ep.minutes ? `${ep.minutes} min` : '');
-  $('#week-name').textContent = ep.guest;
-  const q = $('#week-quote');
-  q.textContent = ep.quote ? `“${ep.quote}”` : '';
-  q.hidden = !ep.quote;
-  bindPlayButton($('#week-play'), ep);
-  const link = $('#week-link');
-  link.href = episodeUrl(ep);
-  link.setAttribute('aria-label', `Episode page: ${ep.guest}`);
-  link.hidden = false;
-  keepFitted(() => fitText($('#week-name'), { lines: 3, min: 30 }));
+/* ---------- start here ---------- */
+function renderStart(episodes) {
+  const picks = START_HERE.map((n) => episodes.find((ep) => ep.num === n)).filter(Boolean);
+  if (!picks.length) return;
+  const grid = $('#start-grid');
+  grid.innerHTML = picks.map((ep) => `
+    <article class="start-card">
+      <img class="art start-card__art" src="${esc(ep.image)}" alt="${esc(ep.alt)}" width="600" height="600" loading="lazy" decoding="async">
+      <div class="start-card__body">
+        <h3 class="start-card__name">${esc(ep.guest)}</h3>
+        <p class="start-card__meta">${esc(join(ep.sport, epLabel(ep), ep.minutes ? `${ep.minutes} min` : ''))}</p>
+        ${START_HERE_NOTES[ep.num] ? `<p class="start-card__note">${esc(START_HERE_NOTES[ep.num])}</p>` : ''}
+        <div class="start-card__actions">
+          ${playBtn('btn--accent', `Play the episode with ${ep.guest}`)}
+          <a class="btn btn--outline" href="${esc(episodeUrl(ep))}" aria-label="Episode page: ${esc(ep.guest)}">Episode page</a>
+        </div>
+      </div>
+    </article>`).join('');
+  $$('.play-btn', grid).forEach((btn, i) => bindPlayButton(btn, picks[i]));
+  $('#start-all').firstChild.textContent = `View all ${episodes.length} guests `;
+  $('#start').hidden = false;
 }
 
-loadEpisodes().then(({ episodes, sample }) => {
-  const latest = episodes[0] || null;
-  $('#feed-status').textContent = sample ? 'Showing sample guests: the live feed could not be reached.' : '';
-  const playLatest = $('#play-latest');
-  playLatest.disabled = !(latest && latest.audio);
-  playLatest.addEventListener('click', () => player && player.start(latest));
-  renderWeek(latest);
+/* ---------- behind the scoreline: every interview, one at a time ---------- */
+function renderLatest(episodes) {
+  const section = $('#latest'), stage = $('#latest-stage'), n = episodes.length;
+  $('#latest-prev').insertAdjacentHTML('afterend', episodes.map((ep, i) => {
+    const { hook, line } = hookOf(ep, HOOK_OVERRIDES);
+    const length = ep.minutes ? `${ep.minutes} min` : '';
+    // The other pills already say "Ep. N", so it isn't repeated next to them.
+    const meta = i === 0 ? join(epLabel(ep), ep.sport, length) : join(ep.sport, length);
+    return `
+      <div class="latest__item" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${n}">
+        <article class="cover">
+          <div class="cover__art"><img class="art" data-src="${esc(ep.image)}" alt="${esc(ep.alt)}" width="380" height="380" loading="lazy" decoding="async" draggable="false"></div>
+          <div class="cover__body">
+            <p class="cover__meta"><span class="tag tag--accent">${i === 0 ? 'This week' : esc(epLabel(ep))}</span> <span>${esc(meta)}</span></p>
+            <h3 class="cover__name${ep.guest.length > 30 ? ' cover__name--title' : ''}">${esc(ep.guest)}</h3>
+            ${line ? `<p class="cover__line">${esc(line)}</p>` : ''}
+            <div class="cover__actions">
+              ${playBtn('btn--accent', `Play episode: ${ep.guest}`, 'Play episode')}
+              <a class="btn btn--outline-light" href="${esc(episodeUrl(ep))}" aria-label="Episode page: ${esc(ep.guest)}">Episode page</a>
+            </div>
+          </div>
+        </article>
+        <div class="hook${hook.length > 90 ? ' hook--long' : ''}">
+          <p class="hook__text">${esc(hook)}</p>
+          <p class="hook__name">${esc(ep.guest)}</p>
+        </div>
+      </div>`;
+  }).join(''));
 
-  const recent = episodes.slice(1, 5);
-  const grid = $('#recent-tiles');
-  grid.innerHTML = recent.length ? recent.map(tileHTML).join('') : `<p class="empty">${esc('More guests coming soon.')}</p>`;
-  observe(grid);
+  const slides = $$('.latest__item', stage);
+  $$('.play-btn', stage).forEach((btn, i) => bindPlayButton(btn, episodes[i]));
+  $('#latest-all').firstChild.textContent = `See all ${n} guests `;
+  section.hidden = false;
+  // Long names (and titles, for episodes that don't name a guest) shrink to fit 3 lines.
+  const longNames = $$('.cover__name', stage).filter((el) => el.textContent.length > 18);
+  keepFitted(() => longNames.forEach((el) => fitText(el, { lines: 3, min: 24 })));
+
+  const wrap = (i) => (i + n) % n;
+  const art = (i) => {
+    const img = $('.art', slides[wrap(i)]);
+    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    return img;
+  };
+
+  let target = 0, shown = -1; // where the visitor asked to be, and what's on screen
+  function show(i) {
+    const old = slides[shown], next = slides[i];
+    // If a button in the old card had focus, the same button in the new card takes over.
+    const held = old && old.contains(document.activeElement) ? $$('button, a', old).indexOf(document.activeElement) : -1;
+    if (old) old.classList.remove('is-on');
+    next.classList.add('is-on');
+    shown = i;
+    if (held > -1) ($$('button:not([hidden]), a', next)[held] || $('a', next)).focus({ preventScroll: true });
+    // Screen readers hear each change, but nothing when the page first loads.
+    if (old) $('#latest-live').textContent = `${episodes[i].guest}, episode ${episodes[i].num ?? i + 1}`;
+    art(i); art(i + 1); art(i - 1); // the neighbours are ready before they're needed
+  }
+  function go(step) {
+    target = wrap(target + step);
+    const want = target, img = art(want);
+    img.loading = 'eager';
+    for (const near of [want + 1, want - 1]) art(near).loading = 'eager';
+    if (img.complete) { show(want); return; }
+    // Quick tapping can outrun the artwork: wait for it briefly, so it never flashes blank.
+    Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1200))])
+      .then(() => { if (target === want && shown !== want) show(want); });
+  }
+  show(0);
+
+  if (n < 2) { $$('.latest__arrow', stage).forEach((el) => { el.hidden = true; }); return; }
+  $('#latest-prev').addEventListener('click', () => go(-1));
+  $('#latest-next').addEventListener('click', () => go(1));
+  section.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+  });
+
+  // Swipe (touch and pen; a mouse can still select text). Scrolling up and down works as usual.
+  let from = null, swiped = 0;
+  stage.addEventListener('pointerdown', (e) => { from = e.pointerType !== 'mouse' && e.isPrimary ? { x: e.clientX, y: e.clientY } : null; });
+  stage.addEventListener('pointercancel', () => { from = null; });
+  window.addEventListener('pointerup', (e) => {
+    if (!from || !e.isPrimary) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    from = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    swiped = Date.now();
+    go(dx < 0 ? 1 : -1);
+  });
+  // A swipe that starts on a button shouldn't also press it.
+  stage.addEventListener('click', (e) => { if (Date.now() - swiped < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
+/* ---------- go ---------- */
+loadEpisodes().then(({ episodes, sample }) => {
+  if (sample) episodes = []; // the feed failed: leave the episode sections hidden
+  const latest = episodes[0] || null;
+
+  const playLatest = $('#play-latest');
+  if (latest && latest.audio) {
+    playLatest.disabled = false;
+    playLatest.addEventListener('click', () => player && player.start(latest));
+  } else {
+    playLatest.hidden = true;
+  }
+
+  if (!latest) return;
+
+  const count = $('#proof-count');
+  count.textContent = `${episodes.length} conversation${episodes.length === 1 ? '' : 's'} and counting`;
+  count.hidden = false;
+  renderStart(episodes);
+  renderLatest(episodes);
+  observe();
 });

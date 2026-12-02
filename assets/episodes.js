@@ -111,15 +111,31 @@ function displayGuest(title) {
 // "From Street Cricket in Karachi to the USA Jersey | Uzma Iftikhar" → "From Street Cricket in Karachi to the USA Jersey".
 export function roleOf(ep) {
   if (!ep.guest || ep.guest === ep.title) return '';
-  const nameRe = ep.guest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const t = ep.title.split(/\s+\|\s+/).filter((seg) => norm(seg) !== norm(ep.guest)).join(' | ')
+  // Also drop a name that was replaced by an override ("… | ft. Wicket.Wispers").
+  const names = [ep.guest, ep.titleGuest].filter((n) => n && n !== ep.title);
+  let t = ep.title;
+  for (const name of names) t = withoutName(t, name);
+  return t && t !== ep.guest ? t : '';
+}
+function withoutName(title, name) {
+  const nameRe = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return title.split(/\s+\|\s+/).filter((seg) => norm(seg) !== norm(name)).join(' | ')
     .replace(new RegExp(`\\s*\\|?\\s*(?:ft\\.?|feat\\.?|featuring)\\s+${nameRe}\\s*$`, 'i'), '')
     .replace(new RegExp(`\\s*(?:\\||:|—|–|-)\\s*${nameRe}\\s*$`), '')
     .replace(new RegExp(`^${nameRe}\\s*(?:\\||:|—|–|-)\\s*`), '')
     .replace(new RegExp(`\\s+with\\s+${nameRe}\\s*$`, 'i'), '')
     .replace(/[\s|:—–-]+$/, '')
     .trim();
-  return t && t !== ep.guest ? t : '';
+}
+
+// A show or channel is never the guest: look for "Nikhil from Wicket Wispers" in the
+// show notes, and otherwise use the episode's headline.
+const squash = (s) => norm(s).replace(/[^\p{L}\p{N}]/gu, '');
+function realGuest(ep, notNames) {
+  if (!notNames.some((n) => squash(n) === squash(ep.guest))) return ep.guest;
+  const channel = ep.guest.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('[\\s.]*');
+  const m = ep.text.match(new RegExp(`(${NAME})\\s+(?:from|of)\\s+${channel}`, 'u'));
+  return m ? m[1] : (withoutName(ep.title, ep.guest) || ep.title);
 }
 
 // Everything the feed says about an episode besides its title: the full text of
@@ -152,13 +168,19 @@ export function sportsIn(episodes) {
   return [...new Set([...known, ...present])];
 }
 
-// Quote line: the first sentence of the show notes (no emoji or hashtags),
-// skipping any sentence that contains one of the excluded words.
-function quoteOf(desc, avoid = []) {
-  if (!desc) return '';
-  const clean = desc.replace(/^[^\p{L}\p{N}“"']+/u, '').replace(/#\w+/g, '').trim();
-  const sentences = clean.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [clean];
-  const first = (sentences.find((s) => !avoid.some((re) => re.test(s))) || '').replace(/^[^\p{L}\p{N}“"']+/u, '').trim();
+// The show notes' sentences (no hashtags or leading emoji), leaving out any that
+// contain one of the excluded words. "U.S. at", "Dr. Rao" and "vs. India" aren't split.
+function sentencesOf(desc, avoid = []) {
+  const out = [];
+  for (const piece of String(desc || '').replace(/#\w+/g, '').replace(/([.!?…]+["”’')]*)\s+/g, '$1\u0001').split('\u0001')) {
+    const last = out[out.length - 1];
+    if (last && (/(?:\b[A-Z]|\b(?:Mr|Mrs|Ms|Dr|St|vs|No))\.$/.test(last) || /^\p{Ll}/u.test(piece))) out[out.length - 1] = `${last} ${piece}`;
+    else out.push(piece);
+  }
+  return out.map((s) => s.replace(/^[^\p{L}\p{N}“"']+/u, '').trim())
+    .filter((s) => s && !avoid.some((re) => re.test(s)));
+}
+function shorten(first) {
   if (first.length <= 200) return first;
   return first.slice(0, 200).replace(/\s+\S*$/, '') + '…';
 }
@@ -205,7 +227,6 @@ export function parseFeed(xml) {
       guest: displayGuest(title),
       html,
       text: desc,
-      quote: quoteOf(desc),
       audio: tagAttr(item, 'enclosure', 'url'),
       image: tagAttr(item, 'itunes:image', 'href') || chImg || LOGO,
       feedNum: isNaN(feedNum) ? null : feedNum,
@@ -220,10 +241,11 @@ export function parseFeed(xml) {
 }
 
 /* ---------- interviews-only filter, numbering and slugs ---------- */
-// `settings` = FILTER from the top of site.js.
+// `settings` = EPISODE_SETTINGS from site.js.
 export function interviewsOnly(episodes, settings) {
   const { EXCLUDE_WORDS = [], MIN_MINUTES = 0, HIDE_EPISODES = [], SHOW_EPISODES = [], RENUMBER = true,
-    SPORT_OVERRIDES = {}, DEFAULT_SPORT = 'Cricket' } = settings || {};
+    SPORT_OVERRIDES = {}, DEFAULT_SPORT = 'Cricket',
+    GUEST_NAME_OVERRIDES = {}, NOT_GUEST_NAMES = [], SHOW_NAME = 'The Ananya Subramanian Show' } = settings || {};
   const wordRes = EXCLUDE_WORDS.filter(Boolean).map((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'));
   const hideTitles = new Set(HIDE_EPISODES.filter((h) => typeof h === 'string').map(norm));
   const hideNums = new Set(HIDE_EPISODES.filter((h) => typeof h === 'number' || /^\d+$/.test(h)).map(Number));
@@ -241,9 +263,13 @@ export function interviewsOnly(episodes, settings) {
   kept.sort((a, b) => (b.date || 0) - (a.date || 0));
   const used = new Set();
   kept.forEach((ep, i) => {
-    ep.quote = quoteOf(ep.text, wordRes);
+    ep.sentences = sentencesOf(ep.text, wordRes);
+    ep.quote = shorten(ep.sentences[0] || '');
     ep.num = RENUMBER ? kept.length - i : ep.feedNum;
     ep.sport = SPORT_OVERRIDES[ep.num] || (ep.sportText ? detectSport(ep.title, ep.sportText) : ep.sport) || DEFAULT_SPORT;
+    ep.titleGuest = ep.guest;
+    ep.guest = GUEST_NAME_OVERRIDES[ep.num] || realGuest(ep, [SHOW_NAME, ...NOT_GUEST_NAMES]);
+    ep.alt = `${ep.guest} on ${SHOW_NAME}`; // artwork description
     // Episode page address: number + guest name, e.g. "50-uzma-iftikhar".
     let slug = [ep.num, slugify(ep.guest || ep.title)].filter((b) => b !== null && b !== '').join('-') || `episode-${i + 1}`;
     if (used.has(slug)) slug = `${slug}-${i + 1}`;
@@ -292,12 +318,22 @@ export function sanitizeHtml(html) {
   }).join('');
 }
 
+/* ---------- home page: the big line and the card's line, never the same sentence ---------- */
+export function hookOf(ep, overrides = {}) {
+  const all = ep.sentences || [];
+  const at = all.findIndex((s) => s.length >= 30 && s.length <= 220);
+  const hook = overrides[ep.num] || (at > -1 ? all[at] : ep.title);
+  // The sentence after the hook: the second one, unless the first didn't fit.
+  const line = all[(overrides[ep.num] || at < 0 ? 0 : at) + 1] || '';
+  return { hook, line: line === hook ? '' : shorten(line) };
+}
+
 /* ---------- guest tile (same markup in the browser and on episode pages) ---------- */
 export function tileHTML(ep, i = 0) {
   const meta = join(ep.sport, epLabel(ep), formatDate(ep.date));
   return `
       <a class="tile" href="${esc(episodeUrl(ep))}" style="--d:${i % 12}">
-        <span class="tile__media"><img class="art" src="${esc(ep.image)}" alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+        <span class="tile__media"><img class="art" src="${esc(ep.image)}" alt="${esc(ep.alt)}" loading="lazy" decoding="async" width="400" height="400"></span>
         <span class="tile__name">${esc(ep.guest)}</span>
         <span class="tile__meta">${esc(meta)}</span>
       </a>`;

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /functions/
 
-Sitemap: https://theananyasubramanianshow.com/sitemap.xml
+Sitemap: https://theananyashow.com/sitemap.xml

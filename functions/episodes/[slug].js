@@ -75,7 +75,7 @@ export async function onRequestGet({ params, env, request }) {
     <article class="ep" aria-labelledby="ep-name">
       <div class="ep__head">
         <div class="ep__art">
-          <img class="art" src="${esc(ep.image)}" alt="Episode artwork: ${esc(ep.title)}" width="600" height="600" decoding="async" fetchpriority="high">
+          <img class="art" src="${esc(ep.image)}" alt="${esc(ep.alt)}" width="600" height="600" decoding="async" fetchpriority="high">
         </div>
         <div class="ep__body">
           <p class="ep__meta">${esc(meta)}</p>
@@ -139,7 +139,7 @@ export async function onRequestGet({ params, env, request }) {
     page: 'episode',
     body,
     image: ep.image,
-    imageAlt: `Episode artwork: ${ep.title}`,
+    imageAlt: ep.alt,
     squareImage: true,
     ogType: 'article',
     jsonLd,

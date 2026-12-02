@@ -5,7 +5,14 @@
    The Cloudflare Functions (episode pages, sitemap, /feed) read it too.
    ========================================================================== */
 
-export const SITE_URL = 'https://theananyasubramanianshow.com';
+export const SITE_URL = 'https://theananyashow.com';
+// Every other address for the site sends visitors to SITE_URL (see functions/_middleware.js).
+// Each one must also be added to the Cloudflare Pages project under Custom domains.
+export const REDIRECT_DOMAINS = [
+  'www.theananyashow.com',
+  'theananyasubramanianshow.com', 'www.theananyasubramanianshow.com',
+  'ananyasubramanian.com', 'www.ananyasubramanian.com',
+];
 export const SHOW_NAME = 'The Ananya Subramanian Show';
 export const TAGLINE = 'Conversations across world sports.';
 export const EMAIL = 'ananya.a.subramanian@gmail.com';
@@ -14,9 +21,36 @@ export const EMAIL = 'ananya.a.subramanian@gmail.com';
 export const YOUTUBE_URL = 'https://www.youtube.com/@TheAnanyaSubramanianShow';
 export const INSTAGRAM_URL = 'https://www.instagram.com/theananyasubramanianshow/';
 export const LINKEDIN_URL = 'https://www.linkedin.com/in/ananya-subramanian-3b38621aa/';
-// TODO: paste your show links. Until then these buttons open a search for the show.
-export const SPOTIFY_URL = '';   // e.g. 'https://open.spotify.com/show/XXXXXXXX'
-export const APPLE_URL = '';     // e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
+// Replace "TODO" with your show links. Until then, the home page hides these two
+// buttons, and the footer and episode pages open a search for the show instead.
+export const SPOTIFY_URL = 'TODO';          // e.g. 'https://open.spotify.com/show/XXXXXXXX'
+export const APPLE_PODCASTS_URL = 'TODO';   // e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
+
+/* ---------- Home page ----------
+   Episode numbers below are the ones shown on the site. */
+
+// "New here? Start with these." — episode numbers, in order, and a line for each.
+export const START_HERE = [50, 49, 47];
+export const START_HERE_NOTES = {
+  50: 'From street cricket in Karachi to the USA jersey.',
+  49: 'From Bengaluru to MLC champion.',
+  47: 'Six balls. Six sixes. From Guyana to New York.',
+};
+
+// The big line under each card in "Behind the scoreline" is the first sentence of that
+// episode's show notes. To write one yourself, add its episode number, e.g.
+//   50: 'Four wickets on her first weekend in the USA jersey.',
+export const HOOK_OVERRIDES = {
+};
+
+/* ---------- Guest names ---------- */
+// Fixes names read wrongly from a title, by episode number. Used everywhere.
+export const GUEST_NAME_OVERRIDES = {
+  46: 'Nikhil',
+  43: 'Sushant Modani',   // the title doesn't name the guest; the show notes do
+};
+// Shows and channels that must never be used as a guest's name (dots and spaces don't matter).
+export const NOT_GUEST_NAMES = ['The Ananya Subramanian Show', 'Yorker', 'Wicket Wispers'];
 
 // Your podcast RSS feed (Spotify for Creators / Anchor). Pages first try /feed
 // (the Cloudflare Function), then this URL, then a few sample episodes.
@@ -64,15 +98,19 @@ export const NEWSLETTER = {
 
 /* ========================================================================== */
 
+// Everything interviewsOnly() needs, in the browser and in the Functions.
+export const EPISODE_SETTINGS = { ...FILTER, GUEST_NAME_OVERRIDES, NOT_GUEST_NAMES, SHOW_NAME };
+
 import { parseFeed, interviewsOnly, esc, join, epLabel, LOGO, slugify } from './episodes.js';
 
 const showQ = encodeURIComponent(SHOW_NAME);
+export const isSet = (url) => !!url && url !== 'TODO';
 export const LINKS = {
   youtube: YOUTUBE_URL || `https://www.youtube.com/results?search_query=${showQ}`,
   instagram: INSTAGRAM_URL,
   linkedin: LINKEDIN_URL,
-  spotify: SPOTIFY_URL || `https://open.spotify.com/search/${showQ}/podcasts`,
-  apple: APPLE_URL || `https://podcasts.apple.com/us/search?term=${showQ}`,
+  spotify: isSet(SPOTIFY_URL) ? SPOTIFY_URL : `https://open.spotify.com/search/${showQ}/podcasts`,
+  apple: isSet(APPLE_PODCASTS_URL) ? APPLE_PODCASTS_URL : `https://podcasts.apple.com/us/search?term=${showQ}`,
   rss: FEED_URL,
 };
 export const mailto = (subject) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
@@ -112,7 +150,7 @@ export function headerHTML(page) {
         <span class="brand__name" id="brand-name">${esc(SHOW_NAME)}</span>
       </a>
       <nav class="header__nav" aria-label="Main">${links}</nav>
-      <a class="btn btn--ink btn--sm header__listen" href="#listen">Listen</a>
+      <a class="btn btn--ink btn--sm header__listen" href="${page === 'home' ? '#listen' : '/#listen'}">Listen</a>
     </div>`;
 }
 
@@ -121,7 +159,7 @@ export function footerHTML() {
     .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('');
   const listen = LISTEN_LINKS.map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
   return `
-  <footer class="footer" id="listen" aria-labelledby="footer-title">
+  <footer class="footer" id="footer" aria-labelledby="footer-title">
     <div class="footer__top">
       <div class="footer__brand">
         <span class="mark"><img src="/assets/logo-mark.png" alt="" width="40" height="40"></span>
@@ -142,7 +180,7 @@ export function footerHTML() {
 export function playerHTML() {
   return `
   <div class="player" id="player" role="region" aria-label="Audio player" hidden>
-    <img class="player__art art" id="player-art" src="${LOGO}" alt="" width="48" height="48">
+    <img class="player__art art" id="player-art" src="${LOGO}" alt="${esc(SHOW_NAME)}" width="48" height="48">
     <div class="player__body">
       <p class="player__title">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -167,7 +205,7 @@ function newsletterHTML() {
   <dialog class="newsletter" id="newsletter" aria-labelledby="newsletter-title">
     <form class="newsletter__form" id="newsletter-form" method="post" target="_blank">
       <button class="newsletter__close" type="button" id="newsletter-close" aria-label="Close">${ICON.close}</button>
-      <span class="mark"><img src="/assets/logo-mark.png" alt="" width="44" height="44"></span>
+      <span class="mark"><img src="/assets/logo-mark.png" alt="${esc(SHOW_NAME)}" width="44" height="44"></span>
       <h2 class="newsletter__title" id="newsletter-title">Get every episode by email</h2>
       <p class="newsletter__text">A note when each new guest goes live.</p>
       <label class="newsletter__label" for="newsletter-email">Email address</label>
@@ -198,12 +236,22 @@ export const fmtTime = (s) => {
 function mountChrome() {
   const header = $('#site-header');
   if (header && !header.children.length) header.innerHTML = headerHTML(header.dataset.page || '');
-  // Phones: if the current page's link is off the edge of the scrolling row, bring it into view.
+  // Phones: bring the current page's link into view, and fade the row's right edge while there's more to scroll.
   const nav = $('.header__nav');
-  const here = nav && $('[aria-current]', nav);
-  if (here) {
-    const n = nav.getBoundingClientRect(), h = here.getBoundingClientRect();
-    if (h.right > n.right - 16) nav.scrollLeft += h.right - n.right + 16;
+  if (nav) {
+    const fade = () => nav.classList.toggle('has-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 2);
+    const settle = () => {
+      const here = $('[aria-current]', nav);
+      if (here) {
+        const n = nav.getBoundingClientRect(), h = here.getBoundingClientRect();
+        if (h.right > n.right - 48) nav.scrollLeft += h.right - n.right + 48; // clear of the fade
+      }
+      fade();
+    };
+    nav.addEventListener('scroll', fade, { passive: true });
+    window.addEventListener('resize', fade);
+    settle();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
   }
   const footer = $('#site-footer');
   if (footer) footer.outerHTML = footerHTML();
@@ -240,7 +288,13 @@ export function observe(root) {
   if (!isBrowser) return;
   root = root || document;
   const targets = root.matches && root.matches('.reveal, .tile') ? [root] : $$('.reveal:not(.in), .tile:not(.in)', root);
-  targets.forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+  targets.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const onScreen = r.width > 0 && r.top < window.innerHeight && r.bottom > 0;
+    if (!io || onScreen) el.classList.add('in'); else io.observe(el);
+  });
+  // Safety net: nothing stays invisible for longer than this.
+  if (io) setTimeout(() => targets.forEach((el) => { el.classList.add('in'); io.unobserve(el); }), 1500);
 }
 
 /* ---------- mini player (keeps your place across pages) ---------- */
@@ -281,6 +335,7 @@ function createPlayer() {
     audio.src = t > 0 ? `${ep.audio}#t=${Math.floor(t)}` : ep.audio;
     $('#player-title').textContent = join(ep.guest, epLabel(ep));
     $('#player-art').src = ep.image || LOGO;
+    $('#player-art').alt = `${ep.guest} on ${SHOW_NAME}`;
     seek.value = 0;
     time.textContent = fmtTime(t);
     pendingTime = t > 0 ? t : null;
@@ -404,7 +459,7 @@ export function loadEpisodes() {
         if (!res.ok) continue;
         const all = parseFeed(await res.text());
         if (!all.length) continue;
-        const episodes = interviewsOnly(all, FILTER);
+        const episodes = interviewsOnly(all, EPISODE_SETTINGS);
         // Local preview only: list every episode's detected sport in the browser console.
         if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
           console.table(episodes.map((ep) => ({ episode: ep.num, title: ep.title, sport: ep.sport })));
@@ -412,7 +467,7 @@ export function loadEpisodes() {
         return { episodes, sample: false };
       } catch (err) { /* try the next source */ }
     }
-    return { episodes: interviewsOnly(SAMPLE(), FILTER), sample: true };
+    return { episodes: interviewsOnly(SAMPLE(), EPISODE_SETTINGS), sample: true };
   })();
   return episodesPromise;
 }
