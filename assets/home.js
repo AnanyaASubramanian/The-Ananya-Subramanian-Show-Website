@@ -1,10 +1,25 @@
 import { $, LINKS, loadEpisodes, player } from './site.js';
-import { featuredSlugs, statistics, presenterBio, showreelUrl, mediaKitUrl } from './editorial.js';
-import { esc, sportSlug, sportsIn, tileHTML, videoEmbed } from './episodes.js';
+import { presenterBio, showreelUrl, mediaKitUrl, studioIsPublic, studio, upcomingInterviews } from './editorial.js';
+import { esc, tileHTML, videoEmbed } from './episodes.js';
+
+import { featuredInterviews, interviewStats } from './discovery.js';
 
 const stats = $('[data-statistics]');
-if (stats) {
-  stats.innerHTML = statistics.map(({ value, label }) => `<li><strong>${esc(value)}</strong><span>${esc(label)}</span></li>`).join('');
+const studioPreview = $('[data-studio-preview]');
+if (studioPreview && studioIsPublic) {
+  studioPreview.querySelector('img').src = studio.photo;
+  studioPreview.querySelector('img').alt = studio.photoAlt;
+  studioPreview.hidden = false;
+}
+
+const upcoming = $('[data-upcoming]');
+if (upcoming) {
+  const confirmed = upcomingInterviews.filter(({ approved, confirmed, date }) => approved && confirmed && Date.parse(date) > Date.now());
+  if (confirmed.length) {
+    upcoming.querySelector('ul').innerHTML = confirmed.sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+      .map(({ title, date }) => `<li><strong>${esc(title)}</strong> · <time datetime="${esc(date)}">${esc(new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date)))}</time></li>`).join('');
+    upcoming.hidden = false;
+  }
 }
 
 const bio = $('[data-presenter-bio]');
@@ -31,9 +46,8 @@ if (platforms) {
 
 const featured = $('[data-featured]');
 const latest = $('[data-latest]');
-const sports = $('[data-published-sports]');
 
-if (featured || latest || sports) {
+if (featured || latest || stats) {
   loadEpisodes().then(({ episodes, sample }) => {
     if (sample || !episodes.length) {
       const status = $('[data-home-status]');
@@ -41,8 +55,12 @@ if (featured || latest || sports) {
       return;
     }
 
+    if (stats) {
+      stats.innerHTML = interviewStats(episodes).map(({ value, label }) => `<li><strong>${value}</strong><span>${esc(label)}</span></li>`).join('');
+      stats.parentElement.hidden = false;
+    }
     if (featured) {
-      const picks = featuredSlugs.map((slug) => episodes.find((ep) => ep.interviewSlug === slug)).filter(Boolean);
+      const picks = featuredInterviews(episodes);
       if (picks.length) {
         featured.querySelector('.tiles').innerHTML = picks.map((ep) => tileHTML(ep, { featured: true })).join('');
         featured.hidden = false;
@@ -52,10 +70,6 @@ if (featured || latest || sports) {
       latest.querySelector('.tiles').innerHTML = episodes.slice(0, 4).map((ep) => tileHTML(ep)).join('');
       latest.hidden = false;
     }
-    if (sports) {
-      sports.innerHTML = sportsIn(episodes).map((name) => `<li><a class="btn btn--outline" href="/interviews#${sportSlug(name)}">${esc(name)}</a></li>`).join('');
-    }
-
     const playLatest = $('#play-latest');
     if (playLatest && episodes[0].audio && player) {
       playLatest.hidden = false;

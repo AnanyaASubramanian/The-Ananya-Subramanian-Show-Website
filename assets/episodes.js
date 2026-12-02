@@ -7,7 +7,8 @@
    Your settings (the filter lists, links, …) live at the top of site.js.
    ========================================================================== */
 
-import { interviewDetails, interviewVideos } from './editorial.js';
+import { featuredSlugs, interviewDetails, interviewVideos } from './editorial.js';
+import { guestProfiles } from './guest-profiles.js';
 
 export const LOGO = '/assets/logo.png';
 
@@ -28,7 +29,6 @@ export const SPORTS = [
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s ?? '').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
 export const join = (...bits) => bits.filter(Boolean).join(' · ');
-export const sportSlug = (s) => slugify(s);
 export const epLabel = (ep) => (ep.num != null ? `Ep. ${ep.num}` : '');
 export const episodeUrl = (ep) => `/interviews/${ep.interviewSlug}`;
 const DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -167,7 +167,7 @@ export function detectSport(title, body) {
 
 // The sports present in a list of episodes, in display order.
 export function sportsIn(episodes) {
-  const present = new Set(episodes.map((e) => e.sport));
+  const present = new Set(episodes.flatMap((ep) => ep.sports));
   const known = SPORTS.map(([name]) => name).filter((name) => present.has(name));
   return [...new Set([...known, ...present])];
 }
@@ -225,6 +225,7 @@ export function parseFeed(xml) {
     const seconds = durationToSeconds(tagText(item, 'itunes:duration'));
     const feedNum = parseInt(tagText(item, 'itunes:episode'), 10);
     const pub = new Date(tagText(item, 'pubDate'));
+    const episodeImage = tagAttr(item, 'itunes:image', 'href') || null;
     return {
       id: tagText(item, 'guid') || `ep${i}`,
       title,
@@ -232,7 +233,8 @@ export function parseFeed(xml) {
       html,
       text: desc,
       audio: tagAttr(item, 'enclosure', 'url'),
-      image: tagAttr(item, 'itunes:image', 'href') || chImg || LOGO,
+      episodeImage,
+      image: episodeImage || chImg || LOGO,
       feedNum: isNaN(feedNum) ? null : feedNum,
       seconds,
       minutes: seconds ? Math.round(seconds / 60) : null,
@@ -248,7 +250,7 @@ export function parseFeed(xml) {
 // `settings` = EPISODE_SETTINGS from site.js.
 export function interviewsOnly(episodes, settings) {
   const { EXCLUDE_WORDS = [], MIN_MINUTES = 0, HIDE_EPISODES = [], SHOW_EPISODES = [], RENUMBER = true,
-    SPORT_OVERRIDES = {}, DEFAULT_SPORT = 'Cricket',
+    SPORT_OVERRIDES = {}, DEFAULT_SPORT = '',
     GUEST_NAME_OVERRIDES = {}, NOT_GUEST_NAMES = [], SHOW_NAME = 'The Ananya Subramanian Show' } = settings || {};
   const wordRes = EXCLUDE_WORDS.filter(Boolean).map((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'));
   const hideTitles = new Set(HIDE_EPISODES.filter((h) => typeof h === 'string').map(norm));
@@ -270,10 +272,8 @@ export function interviewsOnly(episodes, settings) {
     ep.sentences = sentencesOf(ep.text, wordRes);
     ep.quote = shorten(ep.sentences[0] || '');
     ep.num = RENUMBER ? kept.length - i : ep.feedNum;
-    ep.sport = SPORT_OVERRIDES[ep.num] || (ep.sportText ? detectSport(ep.title, ep.sportText) : ep.sport) || DEFAULT_SPORT;
     ep.titleGuest = ep.guest;
     ep.guest = GUEST_NAME_OVERRIDES[ep.num] || realGuest(ep, [SHOW_NAME, ...NOT_GUEST_NAMES]);
-    ep.alt = `${ep.guest} on ${SHOW_NAME}`; // artwork description
     // Episode page address: number + guest name, e.g. "50-uzma-iftikhar".
     let slug = [ep.num, slugify(ep.guest || ep.title)].filter((b) => b !== null && b !== '').join('-') || `episode-${i + 1}`;
     if (used.has(slug)) slug = `${slug}-${i + 1}`;
@@ -290,9 +290,25 @@ export function interviewsOnly(episodes, settings) {
     guestSlugs.add(base);
     const video = Object.hasOwn(interviewVideos, ep.guid) ? interviewVideos[ep.guid] : '';
     if (video) ep.youtube = `https://www.youtube.com/watch?v=${video}`;
-    ep.details = Object.hasOwn(interviewDetails, ep.interviewSlug) ? interviewDetails[ep.interviewSlug] : {};
+    const editorial = Object.hasOwn(interviewDetails, ep.guid) ? interviewDetails[ep.guid]
+      : Object.hasOwn(interviewDetails, ep.interviewSlug) ? interviewDetails[ep.interviewSlug] : {};
+    const profile = Object.hasOwn(guestProfiles, ep.guid) ? guestProfiles[ep.guid] : {};
+    ep.details = { ...editorial, ...profile };
+    ep.guest = profile.name || ep.guest;
+    ep.alt = `${ep.guest} on ${SHOW_NAME}`;
   }
-  return kept;
+  const now = Date.now();
+  return kept.filter((ep) => {
+    const details = ep.details;
+    ep.interviewId = ep.guid;
+    const primarySport = details.sport || SPORT_OVERRIDES[ep.num]
+      || detectSport(ep.title, ep.sportText ?? '') || ep.sport || DEFAULT_SPORT;
+    ep.sports = [...new Set((details.sports ?? [primarySport]).filter((sport) => typeof sport === 'string')
+      .map((sport) => sport.trim()).filter(Boolean))];
+    ep.publicationStatus = details.publicationStatus ?? 'published';
+    ep.featured = details.featured ?? featuredSlugs.includes(ep.interviewSlug);
+    return ep.publicationStatus === 'published' && (!ep.date || ep.date.getTime() <= now);
+  });
 }
 
 /* ---------- show notes: keep links and basic formatting, drop everything else ---------- */
@@ -334,25 +350,26 @@ export function sanitizeHtml(html) {
 }
 
 /* ---------- interview cards (browser and server) ---------- */
-export function tileHTML(ep, { featured = false } = {}) {
-  const { role, cover, photo, photoAlt, summary, videoUrl } = ep.details || {};
-  const heading = roleOf(ep);
+export function tileHTML(ep, { featured = false, fullTitle = false } = {}) {
+  const { role, cover, photo, photoAlt, summary, highlights, videoUrl } = ep.details || {};
+  const heading = fullTitle ? ep.title : roleOf(ep);
+  const caption = highlights?.[0] || summary || ep.quote;
   const action = videoUrl || ep.youtube ? 'Watch Interview' : 'Explore Interview';
   return `
       <a class="tile" href="${esc(episodeUrl(ep))}">
         <span class="tile__media"><img class="${photo ? '' : 'art'}" src="${esc(photo || cover || ep.image)}" alt="${esc(photoAlt || ep.alt)}" loading="lazy" decoding="async" width="400" height="400"></span>
         <span class="tile__body">
-          <span class="tile__meta">${esc(join(ep.sport, formatDate(ep.date)))}</span>
+          <span class="tile__meta">${esc(join(...ep.sports, formatDate(ep.date)))}</span>
           <span class="tile__name">${esc(ep.guest)}</span>
           ${role ? `<span class="tile__role">${esc(role)}</span>` : ''}
           ${heading ? `<span class="tile__title">${esc(heading)}</span>` : ''}
-          ${featured && (summary || ep.quote) ? `<span class="tile__summary">${esc(summary || ep.quote)}</span>` : ''}
+          ${featured && caption ? `<span class="tile__summary">${esc(caption)}</span>` : ''}
           <span class="tile__action">${action}</span>
         </span>
       </a>`;
 }
 
-export function videoEmbed(url, title) {
+export function youtubeEmbedUrl(url) {
   let video;
   try { video = new URL(url); } catch { return ''; }
   if (video.protocol !== 'https:') return '';
@@ -360,7 +377,16 @@ export function videoEmbed(url, title) {
   const id = host === 'youtu.be' ? video.pathname.split('/')[1]
     : host === 'youtube.com' ? video.searchParams.get('v') || video.pathname.match(/^\/(?:embed|live|shorts)\/([^/]+)\/?$/)?.[1] : '';
   if (!/^[\w-]{11}$/.test(id || '')) return '';
-  return `<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(title)}" width="640" height="360" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  return `https://www.youtube-nocookie.com/embed/${id}`;
+}
+
+export function videoEmbed(url, title, { deferred = false } = {}) {
+  const src = youtubeEmbedUrl(url);
+  if (!src) return '';
+  if (deferred) return `<div class="video-cover" data-video-src="${src}" data-video-title="${esc(title)}">
+    <a class="btn btn--outline-light" href="${esc(url)}" data-watch>Play interview video</a>
+  </div>`;
+  return `<iframe class="video-frame" src="${src}" title="${esc(title)}" width="640" height="360" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
 }
 
 // What the browser's mini player needs to know about an episode.

@@ -40,3 +40,43 @@ if (share) {
     reset = setTimeout(() => { label.textContent = 'Share'; status.textContent = ''; share.classList.remove('copied'); }, 2500);
   });
 }
+
+const cover = $('[data-video-src]');
+let video;
+function playVideo(seconds = 0) {
+  const url = new URL(cover.dataset.videoSrc);
+  url.searchParams.set('start', seconds);
+  url.searchParams.set('autoplay', '1');
+  if (!video) {
+    video = document.createElement('iframe');
+    video.className = 'video-frame';
+    video.title = cover.dataset.videoTitle;
+    video.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    video.allowFullscreen = true;
+    cover.replaceWith(video);
+  }
+  video.src = url.href;
+  video.focus();
+  document.dispatchEvent(new Event('interview-video-start'));
+}
+cover?.querySelector('[data-watch]').addEventListener('click', (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  playVideo();
+});
+
+const transcript = $('#transcript-lines');
+if (transcript) {
+  const rows = Array.from(transcript.children);
+  const input = $('#transcript-search');
+  input.closest('label').hidden = false;
+  input.addEventListener('input', () => {
+    const query = input.value.toLocaleLowerCase().trim();
+    for (const row of rows) row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
+    $('#transcript-status').textContent = query ? `${rows.filter((row) => !row.hidden).length} matching lines` : '';
+  });
+  for (const button of transcript.querySelectorAll('[data-seek]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => playVideo(Number(button.dataset.seek)));
+  }
+}

@@ -4,9 +4,12 @@
 import { getEpisodes } from '../_lib/feed.js';
 import { renderPage, messagePage } from '../_lib/page.js';
 import {
-  esc, join, formatDate, sportSlug, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed,
+  esc, join, formatDate, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
 } from '../../assets/episodes.js';
 import { SITE_URL, SHOW_NAME, LINKS, ICON, extLink } from '../../assets/site.js';
+
+import { countryName, editorialCollections, relatedInterviews } from '../../assets/discovery.js';
+import { renderInterviewArchive } from '../_lib/interview-archive.js';
 
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
 const isoDuration = (sec) => `PT${Math.floor(sec / 3600)}H${Math.floor((sec % 3600) / 60)}M${sec % 60}S`;
@@ -27,6 +30,9 @@ export async function onRequestGet({ params, env }) {
 
   const i = episodes.findIndex((e) => e.interviewSlug === slug);
   if (i === -1) {
+    const categories = editorialCollections(episodes);
+    const category = categories.find((item) => item.slug === slug);
+    if (category) return renderInterviewArchive(category.interviews, category);
     return messagePage({
       status: 404, path, title: `Episode not found · ${SHOW_NAME}`, heading: "We couldn't find that episode",
       text: 'The link may have a typo, or the episode may have moved. Find every published interview in the library.',
@@ -36,24 +42,30 @@ export async function onRequestGet({ params, env }) {
   const ep = episodes[i];
   const newer = episodes[i - 1] || null;
   const older = episodes[i + 1] || null;
-  const { role, bio, topics, quotes, clips, cover, photo, photoAlt, summary, videoUrl } = ep.details || {};
+  const { role, bio, topics, quotes, clips, cover, photo, photoAlt, summary, videoUrl, organization, countries, seo, highlights, transcript, podcastUrl, recordingDate } = ep.details || {};
   const image = photo || ep.image;
   const displayImage = photo || cover || ep.image;
   const alt = photoAlt || ep.alt;
-  let more = episodes.filter((e) => e !== ep && e.sport === ep.sport).slice(0, 4);
-  const moreTitle = more.length ? `More from ${ep.sport}` : 'More conversations';
-  if (!more.length) more = episodes.filter((e) => e !== ep).slice(0, 4);
+  const more = relatedInterviews(ep, episodes);
+  const moreTitle = 'Related Conversations';
 
-  const meta = join(ep.sport, ep.num != null ? `Episode ${ep.num}` : '', formatDate(ep.date), ep.minutes ? `${ep.minutes} min` : '');
-  const fullVideo = videoUrl || ep.youtube;
+  const meta = join(...ep.sports, ep.num != null ? `Episode ${ep.num}` : '', formatDate(ep.date), ep.minutes ? `${ep.minutes} min` : '');
+  const fullVideo = [videoUrl, ep.youtube].find(youtubeEmbedUrl);
   const ytHref = fullVideo || LINKS.youtube;
-  const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`);
+  const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`, { deferred: true });
   const clipEmbeds = (clips || []).map((url, i) => videoEmbed(url, `${ep.guest} interview clip ${i + 1}`)).filter(Boolean);
   const ytLabel = fullVideo ? `Watch this episode with ${ep.guest} on YouTube` : `Watch ${SHOW_NAME} on YouTube`;
-  const description = clip(summary || ep.quote || ep.text || role || ep.title, 155);
+  const description = clip(seo?.description || summary || ep.quote || ep.text || role || ep.title, 155);
   const notes = sanitizeHtml(ep.html);
 
+  const transcriptRows = (transcript ?? []).filter(({ text }) => text?.trim()).map(({ text, seconds }) => {
+    const timed = embed && Number.isSafeInteger(seconds) && seconds >= 0;
+    const label = timed ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
+    return `<li>${timed ? `<button type="button" class="btn btn--outline btn--sm" aria-label="Play from ${label}" data-seek="${seconds}" hidden>${label}</button>` : ''} ${esc(text)}</li>`;
+  }).join('');
+  const officialPodcast = [podcastUrl, ep.link].find((url) => /^https:\/\//i.test(url || ''));
   const listen = [
+    ...(officialPodcast ? [['Episode on podcast platform', officialPodcast, `Listen to ${ep.guest} on the podcast platform`]] : []),
     ['Spotify', LINKS.spotify, `Listen to ${SHOW_NAME} on Spotify`],
     ['Apple Podcasts', LINKS.apple, `Listen to ${SHOW_NAME} on Apple Podcasts`],
     ['YouTube', ytHref, ytLabel],
@@ -81,9 +93,11 @@ export async function onRequestGet({ params, env }) {
         </div>
         <div class="ep__body">
           <p class="ep__meta">${esc(meta)}</p>
-          <h1 class="ep__name" id="ep-name">${esc(ep.guest)}</h1>
+          <h1 class="ep__name" id="ep-name">${esc(ep.title)}</h1>
+          <p class="ep__title">${esc(ep.guest)}</p>
           ${role ? `<p class="ep__role">${esc(role)}</p>` : ''}
-          <p class="ep__title">${esc(ep.title)}</p>
+          ${organization ? `<p>${esc(organization)}</p>` : ''}
+          ${recordingDate ? `<p>Recorded <time datetime="${esc(recordingDate)}">${esc(recordingDate)}</time></p>` : ''}
           ${summary ? `<p class="ep__summary">${esc(summary)}</p>` : ''}
           <div class="ep__actions">
             ${ep.audio ? `<button class="btn btn--accent btn--lg play-btn" type="button" id="ep-play">${ICON.play}${ICON.pause}<span class="label">Play episode</span></button>` : ''}
@@ -101,10 +115,16 @@ export async function onRequestGet({ params, env }) {
       <div class="ep__grid">
         <section class="ep__notes" aria-labelledby="notes-title">
           ${bio ? `<h2 class="ep__h2">About ${esc(ep.guest)}</h2><p class="prose ep__bio">${esc(bio)}</p>` : ''}
+          ${countries?.length ? `<p class="prose ep__bio">${countries.map(({ code, type }) =>
+            `${esc(type)}: ${esc(countryName(code))}`).join(' · ')}</p>` : ''}
           <h2 class="ep__h2" id="notes-title">About the Interview</h2>
           <div class="prose">${notes || `<p>${esc(ep.title)}</p>`}</div>
           ${topics?.length ? `<section class="ep__extra"><h3 class="ep__h2">Conversation Topics</h3><ul class="guest-steps">${topics.map((topic) => `<li>${esc(topic)}</li>`).join('')}</ul></section>` : ''}
           ${quotes?.length ? `<section class="ep__extra"><h3 class="ep__h2">From the Interview</h3>${quotes.map((quote) => `<blockquote class="ep__quote">${esc(quote)}</blockquote>`).join('')}</section>` : ''}
+          ${highlights?.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Highlights</h3><ul class="guest-steps">${highlights.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></section>` : ''}
+          ${transcriptRows ? `<details class="ep__extra transcript"><summary class="ep__h2">Interview Transcript</summary>
+            <label class="field" data-transcript-controls hidden>Search transcript<input type="search" id="transcript-search"></label>
+            <p id="transcript-status" role="status"></p><ol id="transcript-lines">${transcriptRows}</ol></details>` : ''}
           ${clipEmbeds.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Clips</h3>${clipEmbeds.join('')}</section>` : ''}
         </section>
         <aside class="ep__listen" aria-labelledby="listen-on-title">
@@ -114,13 +134,13 @@ export async function onRequestGet({ params, env }) {
       </div>
     </article>
 
-    <section class="more" aria-labelledby="more-title">
+    ${more.length ? `<section class="more" aria-labelledby="more-title">
       <div class="section-head">
         <h2 class="h2" id="more-title">${esc(moreTitle)}</h2>
-        <a class="text-link" href="/interviews${moreTitle !== 'More conversations' ? `#${sportSlug(ep.sport)}` : ''}">View All Interviews</a>
+        <a class="text-link" href="/interviews">View All Interviews</a>
       </div>
       <div class="tiles tiles--four">${more.map((item) => tileHTML(item)).join('')}</div>
-    </section>
+    </section>` : ''}
 
     <nav class="pager" aria-label="More episodes">${pagerLink(older, 'prev')}${pagerLink(newer, 'next')}</nav>
   </main>
@@ -141,12 +161,12 @@ export async function onRequestGet({ params, env }) {
   };
 
   return renderPage({
-    title: `${ep.guest} Interview · ${SHOW_NAME}`,
+    title: seo?.title || `${ep.guest} Interview · ${SHOW_NAME}`,
     description,
     path,
     page: 'episode',
     body,
-    image,
+    image: seo?.image || image,
     imageAlt: alt,
     squareImage: true,
     ogType: 'article',

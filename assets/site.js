@@ -67,8 +67,8 @@ export const FILTER = {
   // on the site), e.g. 51: 'Tennis'
   SPORT_OVERRIDES: {
   },
-  // Used when no sport is mentioned anywhere.
-  DEFAULT_SPORT: 'Cricket',
+  // Leave blank for episodes without a sport match.
+  DEFAULT_SPORT: '',
 };
 
 // NEWSLETTER ("Sign me up" popup + footer link). TODO: paste the form-action
@@ -119,6 +119,8 @@ export const LISTEN_LINKS = [
 ];
 
 /* ---------- shared markup: header, footer, mini player ---------- */
+import { categoryPath, interviewCategories } from './discovery.js';
+
 const NAV = [
   ['home', '/', 'Home'],
   ['guests', '/interviews', 'Interviews'],
@@ -129,10 +131,27 @@ const NAV = [
   ['be-a-guest', '/be-a-guest', 'Be a Guest'],
 ];
 
-export function headerHTML(page) {
+export function headerHTML(page, path = '') {
   const links = NAV.map(([key, href, label]) => {
-    const cur = key === page ? ' aria-current="page"' : (page === 'episode' && key === 'guests' ? ' aria-current="true"' : '');
-    return `<a href="${href}"${cur}>${label}</a>`;
+    const current = key === page ? ' aria-current="page"' : '';
+    if (key !== 'guests') return `<a href="${href}"${current}>${label}</a>`;
+
+    const active = ['episode', 'interview-category'].includes(page) ? ' data-active' : '';
+    const destinations = [[href, 'All Interviews'], ...interviewCategories.map(({ slug, title }) => [categoryPath(slug), title])];
+    const submenu = destinations.map(([url, title]) => {
+      const selected = page === 'interview-category' && url === path ? ' aria-current="page"'
+        : page === 'guests' && url === href ? ' data-active' : '';
+      return `<li><a href="${url}"${selected}>${esc(title)}</a></li>`;
+    }).join('');
+    return `<div class="header__interviews">
+      <div class="header__interviews-label">
+        <a href="${href}"${current}${active}>${label}</a>
+        <button class="header__submenu-toggle" type="button" aria-label="Interview categories" aria-expanded="false" aria-controls="interviews-submenu">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <ul class="header__submenu" id="interviews-submenu" hidden>${submenu}</ul>
+    </div>`;
   }).join('');
   return `
     <div class="header__inner">
@@ -227,14 +246,130 @@ export const fmtTime = (s) => {
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 };
 
+const categoryLink = '#interviews-submenu a[href^="/interviews/"]';
+
+function mountInterviewMenu(menu) {
+  const group = $('.header__interviews');
+  const toggle = $('.header__submenu-toggle', group);
+  const submenu = $('#interviews-submenu');
+  const desktop = matchMedia('(min-width: 1120px)');
+  const links = $$('a', submenu);
+  const storageKey = 'tass-interview-menu';
+  let keyboard = false;
+  let handoff = null;
+
+  const setOpen = (open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    submenu.hidden = !open;
+  };
+  const close = () => {
+    handoff = null;
+    setOpen(false);
+  };
+
+  function restore() {
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(storageKey));
+      sessionStorage.removeItem(storageKey);
+    } catch {
+      return;
+    }
+    if (saved?.path !== location.pathname || saved.desktop !== desktop.matches) return;
+    if (!saved.desktop) menu.setAttribute('aria-expanded', 'true');
+    setOpen(true);
+    keyboard = saved.keyboard;
+    if (keyboard) {
+      links.find((link) => link.pathname === saved.path)?.focus({ preventScroll: true });
+    } else if (saved.desktop) {
+      const target = document.elementFromPoint(saved.x, saved.y);
+      if (!group.contains(target)) close();
+    }
+  }
+
+  toggle.addEventListener('click', () => {
+    if (submenu.hidden) setOpen(true);
+    else close();
+  });
+  group.addEventListener('pointerenter', (event) => {
+    if (desktop.matches && event.pointerType === 'mouse') setOpen(true);
+  });
+  group.addEventListener('pointerdown', () => { keyboard = false; });
+  group.addEventListener('pointerleave', (event) => {
+    if (desktop.matches && event.pointerType === 'mouse' &&
+        !(keyboard && submenu.contains(document.activeElement))) close();
+  });
+  group.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !group.contains(event.relatedTarget)) close();
+  });
+  group.addEventListener('click', (event) => {
+    const destination = event.target.closest(categoryLink);
+    if (!destination || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    handoff = {
+      path: destination.pathname,
+      desktop: desktop.matches,
+      keyboard: event.detail === 0,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  });
+  group.addEventListener('keydown', (event) => {
+    keyboard = true;
+    if (event.key === 'Escape' && !submenu.hidden) {
+      event.stopPropagation();
+      close();
+      toggle.focus();
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = event.key === 'ArrowDown';
+      const focused = links.indexOf(document.activeElement);
+      const index = focused < 0 ? (next ? 0 : links.length - 1)
+        : (focused + (next ? 1 : -1) + links.length) % links.length;
+      setOpen(true);
+      links[index].focus();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
+  document.addEventListener('pointerover', (event) => {
+    if (desktop.matches && event.pointerType === 'mouse' && !keyboard && !group.contains(event.target)) close();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!group.contains(event.target)) close();
+  });
+  desktop.addEventListener('change', close);
+  window.addEventListener('pagehide', () => {
+    if (!handoff) return;
+    try { sessionStorage.setItem(storageKey, JSON.stringify(handoff)); } catch { /* Storage may be disabled. */ }
+    handoff = null;
+  });
+  restore();
+  return { close, restore };
+}
+
 // Static pages carry empty placeholders; episode pages arrive already filled in by the server.
 function mountChrome() {
   const header = $('#site-header');
-  if (header && !header.children.length) header.innerHTML = headerHTML(header.dataset.page || '');
+  if (header && !header.children.length) header.innerHTML = headerHTML(header.dataset.page || '', location.pathname);
   const menu = $('.header__menu');
   if (menu) {
-    const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
-    menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') === 'false')));
+    const interviewMenu = mountInterviewMenu(menu);
+    const closeMenu = () => {
+      menu.setAttribute('aria-expanded', 'false');
+      interviewMenu.close();
+    };
+    menu.addEventListener('click', () => {
+      if (menu.getAttribute('aria-expanded') === 'true') closeMenu();
+      else menu.setAttribute('aria-expanded', 'true');
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        closeMenu();
+        interviewMenu.restore();
+      }
+    });
     header.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
         closeMenu();
@@ -242,7 +377,7 @@ function mountChrome() {
       }
     });
     $('#main-nav').addEventListener('click', (event) => {
-      if (event.target.closest('a')) closeMenu();
+      if (event.target.closest('a') && !event.target.closest(categoryLink)) closeMenu();
     });
   }
   const footer = $('#site-footer');

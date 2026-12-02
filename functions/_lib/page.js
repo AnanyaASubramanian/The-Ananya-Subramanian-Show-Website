@@ -54,7 +54,7 @@ export function renderPage({
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="header" id="site-header" data-page="${esc(page)}">${headerHTML(page)}</header>
+  <header class="header" id="site-header" data-page="${esc(page)}">${headerHTML(page, path)}</header>
 ${body}
 ${footerHTML()}
 ${playerHTML()}
