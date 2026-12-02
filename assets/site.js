@@ -14,7 +14,7 @@ export const REDIRECT_DOMAINS = [
   'ananyasubramanian.com', 'www.ananyasubramanian.com',
 ];
 export const SHOW_NAME = 'The Ananya Subramanian Show';
-export const TAGLINE = 'Conversations across world sports.';
+export const TAGLINE = 'Independent sports interviews. Stories beyond the scoreboard.';
 export const EMAIL = 'ananya.a.subramanian@gmail.com';
 
 // Your channels: used by the pillars, the About page, episode pages and the footer.
@@ -24,24 +24,7 @@ export const LINKEDIN_URL = 'https://www.linkedin.com/in/ananya-subramanian-3b38
 // Replace "TODO" with your show links. Until then, the home page hides these two
 // buttons, and the footer and episode pages open a search for the show instead.
 export const SPOTIFY_URL = 'TODO';          // e.g. 'https://open.spotify.com/show/XXXXXXXX'
-export const APPLE_PODCASTS_URL = 'TODO';   // e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
-
-/* ---------- Home page ----------
-   Episode numbers below are the ones shown on the site. */
-
-// "New here? Start with these." — episode numbers, in order, and a line for each.
-export const START_HERE = [50, 49, 47];
-export const START_HERE_NOTES = {
-  50: 'From street cricket in Karachi to the USA jersey.',
-  49: 'From Bengaluru to MLC champion.',
-  47: 'Six balls. Six sixes. From Guyana to New York.',
-};
-
-// The big line under each card in "Behind the scoreline" is the first sentence of that
-// episode's show notes. To write one yourself, add its episode number, e.g.
-//   50: 'Four wickets on her first weekend in the USA jersey.',
-export const HOOK_OVERRIDES = {
-};
+export const APPLE_PODCASTS_URL = 'https://podcasts.apple.com/us/podcast/the-ananya-subramanian-show/id1820471552';   // e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
 
 /* ---------- Guest names ---------- */
 // Fixes names read wrongly from a title, by episode number. Used everywhere.
@@ -101,7 +84,8 @@ export const NEWSLETTER = {
 // Everything interviewsOnly() needs, in the browser and in the Functions.
 export const EPISODE_SETTINGS = { ...FILTER, GUEST_NAME_OVERRIDES, NOT_GUEST_NAMES, SHOW_NAME };
 
-import { parseFeed, interviewsOnly, esc, join, epLabel, LOGO, slugify } from './episodes.js';
+import { privacyPolicyUrl, studioIsPublic } from './editorial.js';
+import { parseFeed, interviewsOnly, esc, join, epLabel, LOGO } from './episodes.js';
 
 const showQ = encodeURIComponent(SHOW_NAME);
 export const isSet = (url) => !!url && url !== 'TODO';
@@ -135,9 +119,16 @@ export const LISTEN_LINKS = [
 ];
 
 /* ---------- shared markup: header, footer, mini player ---------- */
-const NAV = [['home', '/', 'Home'], ['guests', '/guests', 'Guests'], ['the-show', '/the-show', 'The Show'], ['about', '/about', 'About Ananya'], ['be-a-guest', '/be-a-guest', 'Be a guest']];
+const NAV = [
+  ['home', '/', 'Home'],
+  ['guests', '/interviews', 'Interviews'],
+  ['about', '/about', 'Meet Ananya'],
+  ['the-show', '/the-show', 'The Show'],
+  ...(studioIsPublic ? [['studio', '/the-studio', 'The Studio']] : []),
+  ['work', '/work-with-me', 'Work With Me'],
+  ['be-a-guest', '/be-a-guest', 'Be a Guest'],
+];
 
-// `page` = home | guests | the-show | about | be-a-guest | episode
 export function headerHTML(page) {
   const links = NAV.map(([key, href, label]) => {
     const cur = key === page ? ' aria-current="page"' : (page === 'episode' && key === 'guests' ? ' aria-current="true"' : '');
@@ -149,14 +140,16 @@ export function headerHTML(page) {
         <span class="mark"><img src="/assets/logo-mark.png" alt="" width="40" height="40"></span>
         <span class="brand__name" id="brand-name">${esc(SHOW_NAME)}</span>
       </a>
-      <nav class="header__nav" aria-label="Main">${links}</nav>
-      <a class="btn btn--ink btn--sm header__listen" href="${page === 'home' ? '#listen' : '/#listen'}">Listen</a>
+      <button class="btn btn--outline btn--sm header__menu" type="button" aria-controls="main-nav" aria-expanded="false">Menu</button>
+      <nav class="header__nav" id="main-nav" aria-label="Main">
+        ${links}<a class="header__watch-mobile" href="${esc(LINKS.youtube)}">Watch the Show</a>
+      </nav>
+      <a class="btn btn--ink btn--sm header__listen" href="${esc(LINKS.youtube)}">Watch the Show</a>
     </div>`;
 }
 
 export function footerHTML() {
-  const pages = [['/', 'Home'], ['/guests', 'Guests'], ['/the-show', 'The Show'], ['/about', 'About Ananya'], ['/be-a-guest', 'Be a guest']]
-    .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('');
+  const pages = NAV.map(([, href, label]) => `<li><a href="${href}">${label}</a></li>`).join('');
   const listen = LISTEN_LINKS.map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
   return `
   <footer class="footer" id="footer" aria-labelledby="footer-title">
@@ -172,7 +165,9 @@ export function footerHTML() {
     </div>
     <h3 class="footer__title">Listen and follow</h3>
     <ul class="footer__links">${listen}</ul>
-    ${NEWSLETTER.FORM_URL ? '<button class="footer__email" type="button" data-newsletter>Get every episode by email <span aria-hidden="true">→</span></button>' : ''}
+    <p class="footer__contact"><a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a> · <a href="${esc(LINKS.linkedin)}">LinkedIn</a></p>
+    ${privacyPolicyUrl ? `<p><a href="${esc(privacyPolicyUrl)}">Privacy Policy</a></p>` : ''}
+    ${NEWSLETTER.FORM_URL ? '<button class="footer__email" type="button" data-newsletter>Get every episode by email</button>' : ''}
     <p class="footer__legal">© ${new Date().getFullYear()} ${esc(SHOW_NAME)} · ${esc(SITE_URL.replace(/^https?:\/\//, ''))}</p>
   </footer>`;
 }
@@ -236,22 +231,19 @@ export const fmtTime = (s) => {
 function mountChrome() {
   const header = $('#site-header');
   if (header && !header.children.length) header.innerHTML = headerHTML(header.dataset.page || '');
-  // Phones: bring the current page's link into view, and fade the row's right edge while there's more to scroll.
-  const nav = $('.header__nav');
-  if (nav) {
-    const fade = () => nav.classList.toggle('has-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 2);
-    const settle = () => {
-      const here = $('[aria-current]', nav);
-      if (here) {
-        const n = nav.getBoundingClientRect(), h = here.getBoundingClientRect();
-        if (h.right > n.right - 48) nav.scrollLeft += h.right - n.right + 48; // clear of the fade
+  const menu = $('.header__menu');
+  if (menu) {
+    const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
+    menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') === 'false')));
+    header.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        closeMenu();
+        menu.focus();
       }
-      fade();
-    };
-    nav.addEventListener('scroll', fade, { passive: true });
-    window.addEventListener('resize', fade);
-    settle();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
+    });
+    $('#main-nav').addEventListener('click', (event) => {
+      if (event.target.closest('a')) closeMenu();
+    });
   }
   const footer = $('#site-footer');
   if (footer) footer.outerHTML = footerHTML();
@@ -259,43 +251,6 @@ function mountChrome() {
   if (NEWSLETTER.FORM_URL && !$('#newsletter')) document.body.insertAdjacentHTML('beforeend', newsletterHTML());
 }
 if (isBrowser) mountChrome();
-
-/* ---------- shrink-to-fit text ---------- */
-export function fitText(el, { lines = 3, min = 24 } = {}) {
-  if (!el) return;
-  el.style.fontSize = '';
-  let size = parseFloat(getComputedStyle(el).fontSize);
-  const tooBig = () => {
-    const lh = parseFloat(getComputedStyle(el).lineHeight) || size;
-    return el.scrollWidth > el.clientWidth || el.scrollHeight > lh * lines + 4;
-  };
-  let guard = 80;
-  while (tooBig() && size > min && guard--) {
-    size = Math.max(min, size * 0.94);
-    el.style.fontSize = `${size}px`;
-  }
-}
-const fitters = [];
-export const keepFitted = (fn) => { fitters.push(fn); fn(); };
-
-/* ---------- scroll reveals ---------- */
-const io = isBrowser && !reduceMotion && 'IntersectionObserver' in window
-  ? new IntersectionObserver((entries) => {
-    entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-  }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' })
-  : null;
-export function observe(root) {
-  if (!isBrowser) return;
-  root = root || document;
-  const targets = root.matches && root.matches('.reveal, .tile') ? [root] : $$('.reveal:not(.in), .tile:not(.in)', root);
-  targets.forEach((el) => {
-    const r = el.getBoundingClientRect();
-    const onScreen = r.width > 0 && r.top < window.innerHeight && r.bottom > 0;
-    if (!io || onScreen) el.classList.add('in'); else io.observe(el);
-  });
-  // Safety net: nothing stays invisible for longer than this.
-  if (io) setTimeout(() => targets.forEach((el) => { el.classList.add('in'); io.unobserve(el); }), 1500);
-}
 
 /* ---------- mini player (keeps your place across pages) ---------- */
 function createPlayer() {
@@ -460,10 +415,6 @@ export function loadEpisodes() {
         const all = parseFeed(await res.text());
         if (!all.length) continue;
         const episodes = interviewsOnly(all, EPISODE_SETTINGS);
-        // Local preview only: list every episode's detected sport in the browser console.
-        if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
-          console.table(episodes.map((ep) => ({ episode: ep.num, title: ep.title, sport: ep.sport })));
-        }
         return { episodes, sample: false };
       } catch (err) { /* try the next source */ }
     }
@@ -471,7 +422,6 @@ export function loadEpisodes() {
   })();
   return episodesPromise;
 }
-export { slugify };
 
 /* ---------- newsletter popup ---------- */
 function newsletter() {
@@ -504,7 +454,6 @@ function newsletter() {
 /* ---------- start-up ---------- */
 if (isBrowser) {
   newsletter();
-  observe();
 
   // Links written into a page's HTML take their address from the settings above.
   $$('[data-link]').forEach((a) => { const href = LINKS[a.dataset.link]; if (href) a.href = href; });
@@ -519,9 +468,4 @@ if (isBrowser) {
   document.addEventListener('load', (e) => { if (e.target.matches && e.target.matches('img.art')) checkArt(e.target); }, true);
   $$('img.art').forEach((img) => { if (img.complete) checkArt(img); });
 
-  keepFitted(() => fitText($('#brand-name'), { lines: 1, min: 12 }));
-  const refit = () => fitters.forEach((fn) => fn());
-  let resizeTimer;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 120); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
 }

@@ -7,16 +7,20 @@
    Your settings (the filter lists, links, …) live at the top of site.js.
    ========================================================================== */
 
+import { interviewDetails, interviewVideos } from './editorial.js';
+
 export const LOGO = '/assets/logo.png';
 
 // Sport tagging: the sport whose keywords appear most often in the title (counted
 // double) and the full show notes wins. Overrides and the default are in site.js.
 export const SPORTS = [
   ['Cricket', /\b(cricket\w*|ipl|bbl|the hundred|mlc|milc|wpl|t20\w*|odi|test match)\b/i],
-  ['Football', /\b(football|soccer|premier league|nwsl|mls)\b/i],
+  ['American Football', /\b(american football|nfl|super bowl|ncaa football|college football)\b/i],
+  ['Soccer', /\b(soccer|premier league|nwsl|mls|fifa|champions league)\b/i],
   ['Basketball', /\b(basketball|nba|wnba)\b/i],
   ['Tennis', /\btennis\b/i],
   ['Baseball', /\b(baseball|mlb)\b/i],
+  ['Motorsport', /\b(motorsport|formula (?:one|1)|nascar|indycar|motogp)\b/i],
   ['Athletics', /\b(track|athletics|marathon|olympic\w*)\b/i],
 ];
 
@@ -26,7 +30,7 @@ const norm = (s) => String(s ?? '').replace(/[’‘`]/g, "'").replace(/[“”]
 export const join = (...bits) => bits.filter(Boolean).join(' · ');
 export const sportSlug = (s) => slugify(s);
 export const epLabel = (ep) => (ep.num != null ? `Ep. ${ep.num}` : '');
-export const episodeUrl = (ep) => `/episodes/${ep.slug}`;
+export const episodeUrl = (ep) => `/interviews/${ep.interviewSlug}`;
 const DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export const formatDate = (d) => (d ? DATE_FMT.format(d instanceof Date ? d : new Date(d)) : '');
 
@@ -275,8 +279,19 @@ export function interviewsOnly(episodes, settings) {
     if (used.has(slug)) slug = `${slug}-${i + 1}`;
     used.add(slug);
     ep.slug = slug;
+    ep.guid = ep.id;
     ep.id = slug; // the same id on every page, so the player can resume across pages
   });
+  const guestSlugs = new Set();
+  // Give the original conversation the short URL when a guest returns.
+  for (const ep of kept.slice().reverse()) {
+    const base = slugify(ep.guest || ep.title) || 'conversation';
+    ep.interviewSlug = guestSlugs.has(base) ? `${base}-${slugify(ep.guid) || ep.slug}` : base;
+    guestSlugs.add(base);
+    const video = Object.hasOwn(interviewVideos, ep.guid) ? interviewVideos[ep.guid] : '';
+    if (video) ep.youtube = `https://www.youtube.com/watch?v=${video}`;
+    ep.details = Object.hasOwn(interviewDetails, ep.interviewSlug) ? interviewDetails[ep.interviewSlug] : {};
+  }
   return kept;
 }
 
@@ -318,25 +333,34 @@ export function sanitizeHtml(html) {
   }).join('');
 }
 
-/* ---------- home page: the big line and the card's line, never the same sentence ---------- */
-export function hookOf(ep, overrides = {}) {
-  const all = ep.sentences || [];
-  const at = all.findIndex((s) => s.length >= 30 && s.length <= 220);
-  const hook = overrides[ep.num] || (at > -1 ? all[at] : ep.title);
-  // The sentence after the hook: the second one, unless the first didn't fit.
-  const line = all[(overrides[ep.num] || at < 0 ? 0 : at) + 1] || '';
-  return { hook, line: line === hook ? '' : shorten(line) };
+/* ---------- interview cards (browser and server) ---------- */
+export function tileHTML(ep, { featured = false } = {}) {
+  const { role, cover, photo, photoAlt, summary, videoUrl } = ep.details || {};
+  const heading = roleOf(ep);
+  const action = videoUrl || ep.youtube ? 'Watch Interview' : 'Explore Interview';
+  return `
+      <a class="tile" href="${esc(episodeUrl(ep))}">
+        <span class="tile__media"><img class="${photo ? '' : 'art'}" src="${esc(photo || cover || ep.image)}" alt="${esc(photoAlt || ep.alt)}" loading="lazy" decoding="async" width="400" height="400"></span>
+        <span class="tile__body">
+          <span class="tile__meta">${esc(join(ep.sport, formatDate(ep.date)))}</span>
+          <span class="tile__name">${esc(ep.guest)}</span>
+          ${role ? `<span class="tile__role">${esc(role)}</span>` : ''}
+          ${heading ? `<span class="tile__title">${esc(heading)}</span>` : ''}
+          ${featured && (summary || ep.quote) ? `<span class="tile__summary">${esc(summary || ep.quote)}</span>` : ''}
+          <span class="tile__action">${action}</span>
+        </span>
+      </a>`;
 }
 
-/* ---------- guest tile (same markup in the browser and on episode pages) ---------- */
-export function tileHTML(ep, i = 0) {
-  const meta = join(ep.sport, epLabel(ep), formatDate(ep.date));
-  return `
-      <a class="tile" href="${esc(episodeUrl(ep))}" style="--d:${i % 12}">
-        <span class="tile__media"><img class="art" src="${esc(ep.image)}" alt="${esc(ep.alt)}" loading="lazy" decoding="async" width="400" height="400"></span>
-        <span class="tile__name">${esc(ep.guest)}</span>
-        <span class="tile__meta">${esc(meta)}</span>
-      </a>`;
+export function videoEmbed(url, title) {
+  let video;
+  try { video = new URL(url); } catch { return ''; }
+  if (video.protocol !== 'https:') return '';
+  const host = video.hostname.replace(/^(www|m)\./, '');
+  const id = host === 'youtu.be' ? video.pathname.split('/')[1]
+    : host === 'youtube.com' ? video.searchParams.get('v') || video.pathname.match(/^\/(?:embed|live|shorts)\/([^/]+)\/?$/)?.[1] : '';
+  if (!/^[\w-]{11}$/.test(id || '')) return '';
+  return `<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(title)}" width="640" height="360" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
 }
 
 // What the browser's mini player needs to know about an episode.

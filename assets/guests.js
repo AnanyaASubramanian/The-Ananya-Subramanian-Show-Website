@@ -1,111 +1,91 @@
-/* Guests page: every interview, with search and a sport filter kept in the URL
-   hash so filtered views can be shared, e.g. /guests#cricket or /guests#cricket&q=karachi */
-import { $, $$, loadEpisodes, observe } from './site.js';
+/* Interview library. The existing hash format keeps shared guest links useful. */
+import { $, $$, loadEpisodes } from './site.js';
 import { tileHTML, sportsIn, sportSlug, esc } from './episodes.js';
 
 const PAGE_SIZE = 12;
-const state = { all: [], sport: 'All', q: '', shown: PAGE_SIZE };
+const state = { all: [], sport: 'All', q: '', sort: 'newest', shown: PAGE_SIZE };
 const searchBox = $('#guest-search');
+const sortBox = $('#guest-sort');
+const clear = $('#clear-filters');
+const grid = $('#tiles');
+const chips = $('#chips');
+const more = $('#more');
 
-const haystack = new WeakMap();
-const textOf = (ep) => {
-  if (!haystack.has(ep)) haystack.set(ep, `${ep.guest} ${ep.title} ${ep.text}`.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase());
-  return haystack.get(ep);
-};
-const fold = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const fold = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const searchText = new WeakMap();
 
-function matches() {
-  const words = fold(state.q).split(/\s+/).filter(Boolean);
-  return state.all.filter((ep) => (state.sport === 'All' || ep.sport === state.sport)
-    && words.every((w) => textOf(ep).includes(w)));
-}
-
-/* ---------- URL hash <-> state ---------- */
 function readHash() {
-  const decode = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
   const parts = location.hash.slice(1).split('&').filter(Boolean).map(decode);
-  let sport = 'All', q = '';
-  for (const p of parts) {
-    if (p.startsWith('q=')) q = p.slice(2);
-    else {
-      const found = sportsIn(state.all).find((s) => sportSlug(s) === p.toLowerCase());
-      if (found) sport = found;
-    }
-  }
-  return { sport, q };
+  const sports = sportsIn(state.all);
+  const sport = parts.find((part) => !part.includes('='))?.toLowerCase();
+  return {
+    sport: sports.find((name) => sportSlug(name) === sport)
+      || (sport === 'football' && sports.find((name) => ['Soccer', 'American Football'].includes(name))) || 'All',
+    q: parts.find((part) => part.startsWith('q='))?.slice(2) || '',
+    sort: parts.includes('sort=oldest') ? 'oldest' : 'newest',
+  };
 }
+
 function writeHash() {
   const bits = [];
   if (state.sport !== 'All') bits.push(sportSlug(state.sport));
   if (state.q.trim()) bits.push(`q=${encodeURIComponent(state.q.trim())}`);
-  const url = bits.length ? `#${bits.join('&')}` : location.pathname + location.search;
-  history.replaceState(null, '', url);
+  if (state.sort === 'oldest') bits.push('sort=oldest');
+  history.replaceState(null, '', location.pathname + location.search + (bits.length ? '#' + bits.join('&') : ''));
 }
 
-/* ---------- rendering ---------- */
-function renderChips() {
-  const sports = sportsIn(state.all);
-  const chips = $('#chips');
-  chips.hidden = sports.length < 2; // a single sport needs no filter row
-  chips.innerHTML = ['All', ...sports].map((s) =>
-    `<button class="chip" type="button" data-sport="${esc(s)}" aria-pressed="${s === state.sport}">${esc(s)}</button>`).join('');
+function render() {
+  const words = fold(state.q).split(/\s+/).filter(Boolean);
+  const list = state.all.filter((ep) => (state.sport === 'All' || ep.sport === state.sport)
+    && words.every((word) => searchText.get(ep).includes(word)));
+  if (state.sort === 'oldest') list.sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity));
+
+  grid.innerHTML = list.length ? list.slice(0, state.shown).map((ep) => tileHTML(ep)).join('')
+    : '<p class="empty">No interviews match your search. Try another name or clear your filters.</p>';
+  $('#results').textContent = `${list.length} ${list.length === 1 ? 'interview' : 'interviews'}`;
+  clear.hidden = state.sport === 'All' && !words.length && state.sort === 'newest';
+  more.hidden = state.shown >= list.length;
 }
 
-function renderTiles() {
-  const list = matches();
-  const grid = $('#tiles');
-  const filtered = state.sport !== 'All' || state.q.trim();
-  if (list.length) {
-    grid.innerHTML = list.slice(0, state.shown).map(tileHTML).join('');
-  } else {
-    grid.innerHTML = `<div class="empty"><p>No guests match${state.q.trim() ? ` “${esc(state.q.trim())}”` : ''}${state.sport !== 'All' ? ` in ${esc(state.sport)}` : ''}.</p>
-      <button class="btn btn--outline btn--sm" type="button" id="clear-filters">Show all guests</button></div>`;
-  }
-  $('#results').textContent = filtered
-    ? `${list.length} ${list.length === 1 ? 'guest' : 'guests'}${state.sport !== 'All' ? ` in ${state.sport}` : ''}${state.q.trim() ? ` matching “${state.q.trim()}”` : ''}`
-    : '';
-  $('#more').hidden = state.shown >= list.length;
-  observe(grid);
+function apply(next, sync = true) {
+  Object.assign(state, next, { shown: PAGE_SIZE });
+  if (searchBox.value !== state.q) searchBox.value = state.q;
+  sortBox.value = state.sort;
+  $$('.chip', chips).forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.sport === state.sport)));
+  render();
+  if (sync) writeHash();
 }
 
-function apply({ sport, q }, { fromHash = false } = {}) {
-  state.sport = sport;
-  state.q = q;
-  state.shown = PAGE_SIZE;
-  if (searchBox.value !== q) searchBox.value = q;
-  $$('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.sport === sport)));
-  renderTiles();
-  if (!fromHash) writeHash();
-}
-
-/* ---------- events ---------- */
-$('#chips').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-sport]');
-  if (b) apply({ sport: b.dataset.sport, q: state.q });
+chips.addEventListener('click', (event) => {
+  const chip = event.target.closest('[data-sport]');
+  if (chip) apply({ sport: chip.dataset.sport });
 });
-let typing;
-searchBox.addEventListener('input', () => {
-  clearTimeout(typing);
-  typing = setTimeout(() => apply({ sport: state.sport, q: searchBox.value }), 150);
+searchBox.addEventListener('input', () => apply({ q: searchBox.value }));
+sortBox.addEventListener('change', () => apply({ sort: sortBox.value }));
+clear.addEventListener('click', () => {
+  apply({ sport: 'All', q: '', sort: 'newest' });
+  searchBox.focus();
 });
-$('#tiles').addEventListener('click', (e) => {
-  if (e.target.closest('#clear-filters')) { apply({ sport: 'All', q: '' }); searchBox.focus(); }
-});
-$('#more').addEventListener('click', () => {
+more.addEventListener('click', () => {
   const first = state.shown;
   state.shown += PAGE_SIZE;
-  renderTiles();
-  const next = $$('#tiles .tile')[first];
-  if (next) next.focus({ preventScroll: true });
+  render();
+  grid.children[first]?.focus();
 });
-window.addEventListener('hashchange', () => apply(readHash(), { fromHash: true }));
+window.addEventListener('hashchange', () => {
+  if (!location.hash || !document.getElementById(location.hash.slice(1))) apply(readHash(), false);
+});
 
-/* ---------- go ---------- */
 loadEpisodes().then(({ episodes, sample }) => {
+  if (sample) {
+    $('#feed-status').textContent = 'The live interview library is temporarily unavailable.';
+    return;
+  }
   state.all = episodes;
-  $('#feed-status').textContent = sample ? 'Showing sample guests: the live feed could not be reached.' : '';
-  const n = episodes.length;
-  $('#guests-lead').textContent = `Every interview, newest first. ${n} conversation${n === 1 ? '' : 's'} so far.`;
-  renderChips();
-  apply(readHash(), { fromHash: true });
+  for (const ep of episodes) searchText.set(ep, fold(`${ep.guest} ${ep.title} ${ep.text}`));
+  const sports = sportsIn(episodes);
+  chips.innerHTML = sports.length ? ['All', ...sports].map((sport) =>
+    `<button class="chip" type="button" data-sport="${esc(sport)}" aria-pressed="false">${sport === 'All' ? 'All sports' : esc(sport)}</button>`).join('') : '';
+  apply(readHash(), false);
 });

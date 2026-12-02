@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>The Ananya Subramanian Show · Conversations across world sports</title>
-  <meta name="description" content="One guest. One long conversation. Every sport. Long-form interviews with the athletes, coaches, rising talent and creators shaping world sport, hosted by Ananya Subramanian.">
-  <meta name="theme-color" content="#f3efe7">
+  <title>Beyond the Scoreboard · The Ananya Subramanian Show</title>
+  <meta name="description" content="In-depth conversations with athletes, coaches and the voices shaping sport. Hosted by Ananya Subramanian.">
+  <meta name="theme-color" content="#10151e">
   <link rel="canonical" href="https://theananyashow.com/">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="The Ananya Subramanian Show">
-  <meta property="og:title" content="The Ananya Subramanian Show">
-  <meta property="og:description" content="One guest. One long conversation. Every sport.">
+  <meta property="og:title" content="Beyond the Scoreboard">
+  <meta property="og:description" content="In-depth conversations with athletes, coaches and the voices shaping sport. Hosted by Ananya Subramanian.">
   <meta property="og:url" content="https://theananyashow.com/">
   <meta property="og:image" content="https://theananyashow.com/assets/poster-landscape.jpg">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
   <meta property="og:image:alt" content="The Ananya Subramanian Show logo with the line Conversations across world sports">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="The Ananya Subramanian Show">
-  <meta name="twitter:description" content="One guest. One long conversation. Every sport.">
+  <meta name="twitter:title" content="Beyond the Scoreboard">
+  <meta name="twitter:description" content="In-depth conversations with athletes, coaches and the voices shaping sport. Hosted by Ananya Subramanian.">
   <meta name="twitter:image" content="https://theananyashow.com/assets/poster-landscape.jpg">
 
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -27,145 +27,92 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="alternate" type="application/rss+xml" title="The Ananya Subramanian Show" href="/feed">
-  <script>document.documentElement.classList.add('js');</script>
+  <script type="module" src="/assets/site.js"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "The Ananya Subramanian Show", "url": "https://theananyashow.com/"}, {"@type": "PodcastSeries", "name": "The Ananya Subramanian Show", "url": "https://theananyashow.com/", "webFeed": "https://theananyashow.com/feed", "author": {"@type": "Person", "name": "Ananya Subramanian", "url": "https://theananyashow.com/about"}}]}</script>
   <script type="module" src="/assets/home.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="header" id="site-header" data-page="home"></header>
-
   <main id="main">
-    <!-- Hero: the logo assembles from pixels (canvas, drawn by home.js), then the text fades in -->
-    <section class="intro-wrap" aria-labelledby="intro-title">
-      <div class="hero hero--intro" id="hero">
-        <canvas class="hero__canvas" id="hero-canvas" aria-hidden="true"></canvas>
-        <button class="hero__replay" type="button" id="hero-replay" aria-label="Replay logo animation">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Replay</span>
-        </button>
-        <div class="hero__stage" id="hero-stage"></div>
-        <div class="hero__text">
-          <h1 class="hero__title" id="intro-title">The Ananya Subramanian Show</h1>
-          <p class="hero__tag">Conversations across world sports</p>
-          <div class="hero__actions">
-            <button class="btn btn--accent btn--lg" type="button" id="play-latest" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
-              Play the latest episode
-            </button>
-            <a class="btn btn--outline-light btn--lg" href="/guests">See all guests</a>
+    <section class="masthead" aria-labelledby="home-title">
+      <div class="masthead__inner">
+        <div class="masthead__copy">
+          <p class="eyebrow">The Ananya Subramanian Show</p>
+          <h1 id="home-title">Every Athlete<br class="masthead__break"> Has a Story.</h1>
+          <p class="masthead__tag">Beyond the Scoreboard.</p>
+          <p class="masthead__description">In-depth conversations with athletes, coaches and the voices shaping the world of sport. Exploring the journeys, defining moments and human stories beyond the game.</p>
+          <div class="cta-row">
+            <a class="btn btn--accent" href="https://www.youtube.com/@TheAnanyaSubramanianShow" data-link="youtube">Watch the Show</a>
+            <a class="btn btn--outline-light" href="/about">Meet Ananya</a>
           </div>
-          <a class="hero__host" href="/about">
-            <span class="hero__face"><img src="/assets/ananya.jpg" alt="Ananya Subramanian" width="40" height="40" decoding="async"></span>
-            <span>Hosted by Ananya Subramanian</span>
-          </a>
-          <!-- The header's Listen button comes here. Spotify and Apple show once their links are set in site.js -->
-          <ul class="hero__listen" id="listen" aria-label="Listen on">
-            <li data-needs="spotify" hidden>
-              <a href="#" data-link="spotify" target="_blank" rel="noopener" aria-label="Listen to The Ananya Subramanian Show on Spotify (opens in a new tab)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M6.8 9.3c3.6-1 7.4-.7 10.5 1.1M7.3 12.5c3-.8 6-.5 8.7 1M7.8 15.5c2.4-.6 4.7-.4 6.9.8" fill="none" stroke="#161210" stroke-width="1.6" stroke-linecap="round"/></svg>
-                Spotify
-              </a>
-            </li>
-            <li data-needs="apple" hidden>
-              <a href="#" data-link="apple" target="_blank" rel="noopener" aria-label="Listen to The Ananya Subramanian Show on Apple Podcasts (opens in a new tab)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18.5a9 9 0 1 1 10 0"/><path d="M8.8 14.5a4.8 4.8 0 1 1 6.4 0"/></g><circle cx="12" cy="11" r="2" fill="currentColor"/><path d="M10.3 14.8h3.4l-.6 6h-2.2z" fill="currentColor"/></svg>
-                Apple Podcasts
-              </a>
-            </li>
-            <li>
-              <a href="https://www.youtube.com/@TheAnanyaSubramanianShow" data-link="youtube" target="_blank" rel="noopener" aria-label="Watch The Ananya Subramanian Show on YouTube (opens in a new tab)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="currentColor"/><path d="M10 8.8v6.4l5.5-3.2z" fill="#161210"/></svg>
-                YouTube
-              </a>
-            </li>
-          </ul>
         </div>
+        <figure class="masthead__image">
+          <img class="portrait" src="/assets/ananya-600.webp" srcset="/assets/ananya-600.webp 600w, /assets/ananya-900.webp 900w"
+        sizes="(min-width: 1200px) 550px, (min-width: 760px) 45vw, 100vw" alt="Ananya Subramanian" width="1200" height="1500" decoding="async" fetchpriority="high">
+          <figcaption>Hosted by Ananya Subramanian</figcaption>
+        </figure>
       </div>
     </section>
+    <div class="credibility"><ul class="editorial-shell stat-list" data-statistics aria-label="The show at a glance"></ul></div>
 
-    <!-- Sections marked hidden are filled in and shown by home.js once the episodes load.
-         If the feed can't be reached, they simply stay hidden. -->
+    <div class="editorial-shell editorial-flow">
+    <section class="editorial-section" data-featured aria-labelledby="featured-title" hidden>
+      <div class="section-head"><h2 class="h2" id="featured-title">Featured conversations</h2><a class="text-link" href="/interviews">View All Interviews</a></div>
+      <div class="tiles tiles--featured"></div>
+    </section>
+      <section class="editorial-section" data-latest aria-labelledby="latest-title" hidden>
+        <div class="section-head"><h2 class="h2" id="latest-title">Latest interviews</h2><a class="text-link" href="/interviews">View All Interviews</a></div>
+        <div class="tiles tiles--four"></div>
+      </section>
+      <p class="feed-status" data-home-status role="status"></p>
 
-    <!-- Proof line -->
-    <section class="proof" aria-labelledby="slogan">
-      <h2 class="slogan reveal" id="slogan">One guest. One long conversation. Every sport.</h2>
-      <p class="proof__count" id="proof-count" hidden></p>
+      <section class="editorial-section editorial-split" aria-labelledby="sports-title">
+        <h2 class="h2" id="sports-title">Different Sports.<br> Extraordinary Stories.</h2>
+        <div class="editorial-copy">
+          <p>From cricket grounds to courts, fields and arenas around the world, The Ananya Subramanian Show explores the people and personal journeys that make sport extraordinary.</p>
+          <ul class="pill-row" data-published-sports aria-label="Browse published interviews by sport"></ul>
+        </div>
+      </section>
+
+      <section class="editorial-section presenter-panel" aria-labelledby="presenter-title">
+        <img class="portrait" src="/assets/ananya-600.webp" srcset="/assets/ananya-600.webp 600w, /assets/ananya-900.webp 900w"
+        sizes="(min-width: 1200px) 550px, (min-width: 760px) 45vw, 100vw" alt="Ananya Subramanian" width="1200" height="1500" decoding="async" loading="lazy">
+        <div class="editorial-copy">
+          <p class="eyebrow">Meet the presenter</p>
+          <h2 class="h2" id="presenter-title">The Voice Behind the Conversations.</h2>
+          <p>I'm Ananya Subramanian, a sports interviewer, presenter and host. My conversations explore ambition, adversity, identity and the moments that shape sporting careers.</p>
+          <p><a class="btn btn--outline" href="/about">More About Me</a></p>
+        </div>
+      </section>
+
+    <section class="editorial-section" data-showreel aria-labelledby="reel-title" hidden>
+      <h2 class="h2" id="reel-title">In Conversation with the World of Sport.</h2>
     </section>
 
-    <!-- Start here: START_HERE and START_HERE_NOTES in site.js -->
-    <section class="start" id="start" aria-labelledby="start-title" hidden>
-      <div class="start__head">
-        <h2 class="h2" id="start-title">New here? Start with these.</h2>
-        <a class="text-link" id="start-all" href="/guests">View all guests <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="start__grid" id="start-grid"></div>
-    </section>
+      <section class="editorial-banner" aria-labelledby="partner-title">
+        <p class="eyebrow">Partnerships &amp; presenting</p>
+        <h2 class="h2" id="partner-title">Let's Create Something Meaningful.</h2>
+        <p class="page-lead">Connect your brand with authentic sporting conversations through sponsorships, media collaborations, interviews and presenting opportunities.</p>
+        <div class="cta-row">
+          <a class="btn btn--accent" href="/work-with-me">Explore Partnerships</a>
+          <a class="btn btn--outline-light" href="/work-with-me#inquiry">Get in Touch</a>
+        </div>
+      </section>
 
-    <!-- Guest-first, pillars -->
-    <section class="about" aria-labelledby="about-title">
-      <div class="split">
-        <h2 class="split__title reveal" id="about-title">Guest-first <span>conversations</span></h2>
-        <p class="split__lead reveal">I sit down with the people who make sport — and let them tell it their way.</p>
-        <p class="reveal">For guests, it's room to tell the whole story: the early mornings, the setbacks, the comebacks.</p>
-        <p class="reveal">For fans, it's the person behind the scoreline.</p>
-        <a class="btn btn--accent-outline reveal" href="/the-show">Read the story behind the show</a>
-      </div>
-
-      <ul class="pillars">
-        <li class="pillar reveal">
-          <h3 class="pillar__title">Long-form interviews</h3>
-          <p>Unhurried sit-downs on YouTube and every podcast app. I do the research so the guest can do the talking.</p>
-          <a class="pillar__link" href="https://www.youtube.com/@TheAnanyaSubramanianShow" target="_blank" rel="noopener" data-link="youtube" aria-label="Watch The Ananya Subramanian Show on YouTube (opens in a new tab)">Watch on YouTube <span aria-hidden="true">→</span></a>
-        </li>
-        <li class="pillar reveal">
-          <h3 class="pillar__title">Clips &amp; social</h3>
-          <p>The moments worth sharing, cut for Instagram and YouTube Shorts — so fans meet the guest wherever they scroll.</p>
-          <a class="pillar__link" href="https://www.instagram.com/theananyasubramanianshow/" target="_blank" rel="noopener" data-link="instagram" aria-label="Follow The Ananya Subramanian Show on Instagram (opens in a new tab)">Follow on Instagram <span aria-hidden="true">→</span></a>
-        </li>
-        <li class="pillar reveal">
-          <h3 class="pillar__title">Hosting</h3>
-          <p>Available to host interviews, panels and events for teams, leagues and brands.</p>
-          <a class="pillar__link" href="/about#hosting">Work with me <span aria-hidden="true">→</span></a>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Behind the scoreline: every interview, newest first, one at a time (home.js) -->
-    <section class="latest" id="latest" aria-roledescription="carousel" aria-labelledby="latest-title" tabindex="0" hidden>
-      <div class="latest__head">
-        <p class="eyebrow">Latest conversations</p>
-        <h2 class="latest__title" id="latest-title">Behind the scoreline</h2>
-      </div>
-      <div class="latest__stage" id="latest-stage">
-        <button class="latest__arrow latest__arrow--prev" type="button" id="latest-prev" aria-label="Previous episode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <!-- home.js puts the episodes here -->
-        <button class="latest__arrow latest__arrow--next" type="button" id="latest-next" aria-label="Next episode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <p class="sr-only" id="latest-live" aria-live="polite" aria-atomic="true"></p>
-      <p class="latest__all"><a class="text-link" id="latest-all" href="/guests">See all guests <span aria-hidden="true">→</span></a></p>
-    </section>
-
-    <!-- Two link cards -->
-    <section class="cards" aria-label="More">
-      <a class="link-card link-card--host reveal" href="/about">
-        <img class="link-card__photo" src="/assets/ananya.jpg" alt="Ananya Subramanian" width="1200" height="1500" loading="lazy" decoding="async">
-        <span class="link-card__text">
-          <span class="eyebrow">Your host</span>
-          <span class="link-card__title">Meet your host</span>
-          <span class="link-card__sub">Ananya Subramanian</span>
-          <span class="link-card__go" aria-hidden="true">→</span>
-        </span>
-      </a>
-      <a class="link-card link-card--pitch reveal" href="/be-a-guest">
-        <span class="link-card__title">Could you be <em>next week's cover?</em></span>
-        <span class="link-card__cta">Be a guest <span aria-hidden="true">→</span></span>
-      </a>
-    </section>
+      <section class="editorial-section" id="listen" aria-labelledby="listen-title">
+        <h2 class="h2" id="listen-title">Watch and listen</h2>
+        <div class="cta-row">
+          <ul class="pill-row" data-platforms></ul>
+          <button class="btn btn--accent" id="play-latest" type="button" hidden>Play latest episode</button>
+          <a class="btn btn--outline" href="/be-a-guest">Be a Guest</a>
+        </div>
+      </section>
+    </div>
   </main>
-
   <div id="site-footer"></div>
 </body>
 </html>

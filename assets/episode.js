@@ -1,4 +1,4 @@
-/* Episode pages (server-rendered by functions/episodes/[slug].js): Play and Share. */
+/* Episode pages (server-rendered by functions/interviews/[slug].js): Play and Share. */
 import { $, bindPlayButton } from './site.js';
 
 const dataEl = $('#episode-data');
