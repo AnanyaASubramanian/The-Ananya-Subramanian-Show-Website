@@ -15,7 +15,7 @@ export function onRequestGet() {
   <main class="page editorial-flow" id="main">
     <section class="editorial-banner" aria-labelledby="studio-title">
       <p class="eyebrow">The Studio</p>
-      <h1 class="page-title" id="studio-title">Where the Conversations Come to Life.</h1>
+      <h1 class="page-title" id="studio-title">Where the Interviews Come to Life.</h1>
       <p class="page-lead">The show records virtually, so guests can join the conversation from wherever they are.</p>
     </section>
     <section class="editorial-section editorial-split" aria-labelledby="setup-title">

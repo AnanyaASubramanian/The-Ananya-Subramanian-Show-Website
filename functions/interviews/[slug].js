@@ -2,11 +2,12 @@
 // Built from the RSS feed on request and cached for 15 minutes, so every
 // episode gets a real page with its own title, description and link preview.
 import { getEpisodes } from '../_lib/feed.js';
+import { appleEpisodeUrl } from '../_lib/apple-podcasts.js';
 import { renderPage, messagePage } from '../_lib/page.js';
 import {
   esc, join, formatDate, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
 } from '../../assets/episodes.js';
-import { SITE_URL, SHOW_NAME, LINKS, ICON, extLink } from '../../assets/site.js';
+import { SITE_URL, SHOW_NAME, ICON, extLink } from '../../assets/site.js';
 
 import { countryName, editorialCollections, hasSportsIndustryCategory, relatedInterviews } from '../../assets/discovery.js';
 import { renderInterviewArchive } from '../_lib/interview-archive.js';
@@ -47,14 +48,12 @@ export async function onRequestGet({ params, env }) {
   const displayImage = photo || cover || ep.image;
   const alt = photoAlt || ep.alt;
   const more = relatedInterviews(ep, episodes);
-  const moreTitle = 'Related Conversations';
 
   const meta = join(...ep.sports, ep.num != null ? `Episode ${ep.num}` : '', formatDate(ep.date), ep.minutes ? `${ep.minutes} min` : '');
   const fullVideo = [videoUrl, ep.youtube].find(youtubeEmbedUrl);
-  const ytHref = fullVideo || LINKS.youtube;
   const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`, { deferred: true });
   const clipEmbeds = (clips || []).map((url, i) => videoEmbed(url, `${ep.guest} interview clip ${i + 1}`)).filter(Boolean);
-  const ytLabel = fullVideo ? `Watch this episode with ${ep.guest} on YouTube` : `Watch ${SHOW_NAME} on YouTube`;
+  const ytLabel = `Watch this episode with ${ep.guest} on YouTube`;
   const description = clip(seo?.description || summary || ep.quote || ep.text || role || ep.title, 155);
   const notes = sanitizeHtml(ep.html);
 
@@ -63,13 +62,16 @@ export async function onRequestGet({ params, env }) {
     const label = timed ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
     return `<li>${timed ? `<button type="button" class="btn btn--outline btn--sm" aria-label="Play from ${label}" data-seek="${seconds}" hidden>${label}</button>` : ''} ${esc(text)}</li>`;
   }).join('');
-  const officialPodcast = [podcastUrl, ep.link].find((url) => /^https:\/\//i.test(url || ''));
+  // Each button needs this episode's own link: never a show, channel or search page.
+  const episodeLink = (host, pattern) => [podcastUrl, ep.link].find((url) => URL.canParse(url || '')
+    && new URL(url).protocol === 'https:' && new URL(url).hostname.endsWith(host) && pattern.test(url));
+  const spotify = episodeLink('.spotify.com', /\/episodes?\/[^/]/);
+  const apple = episodeLink('podcasts.apple.com', /[?&]i=\d/) || await appleEpisodeUrl(ep.guid);
   const listen = [
-    ...(officialPodcast ? [['Episode on podcast platform', officialPodcast, `Listen to ${ep.guest} on the podcast platform`]] : []),
-    ['Spotify', LINKS.spotify, `Listen to ${SHOW_NAME} on Spotify`],
-    ['Apple Podcasts', LINKS.apple, `Listen to ${SHOW_NAME} on Apple Podcasts`],
-    ['YouTube', ytHref, ytLabel],
-  ].map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
+    spotify && ['Spotify', spotify, `Listen to ${ep.guest} on Spotify`],
+    apple && ['Apple Podcasts', apple, `Listen to ${ep.guest} on Apple Podcasts`],
+    fullVideo && ['YouTube', fullVideo, ytLabel],
+  ].filter(Boolean).map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
 
   const pagerLink = (e, dir) => e ? `
       <a class="pager__link pager__link--${dir}" href="${esc(episodeUrl(e))}">
@@ -101,7 +103,7 @@ export async function onRequestGet({ params, env }) {
           ${summary ? `<p class="ep__summary">${esc(summary)}</p>` : ''}
           <div class="ep__actions">
             ${ep.audio ? `<button class="btn btn--accent btn--lg play-btn" type="button" id="ep-play">${ICON.play}${ICON.pause}<span class="label">Play episode</span></button>` : ''}
-            ${extLink(ytHref, ytLabel, fullVideo ? 'Watch on YouTube' : 'Show on YouTube', 'btn btn--outline btn--lg')}
+            ${fullVideo ? extLink(fullVideo, ytLabel, 'Watch on YouTube', 'btn btn--outline btn--lg') : ''}
             <button class="btn btn--outline btn--lg ep__share" type="button" id="ep-share">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               <span class="label">Share</span>
@@ -119,7 +121,7 @@ export async function onRequestGet({ params, env }) {
             `${esc(type)}: ${esc(countryName(code))}`).join(' · ')}</p>` : ''}
           <h2 class="ep__h2" id="notes-title">About the Interview</h2>
           <div class="prose">${notes || `<p>${esc(ep.title)}</p>`}</div>
-          ${topics?.length ? `<section class="ep__extra"><h3 class="ep__h2">Conversation Topics</h3><ul class="guest-steps">${topics.map((topic) => `<li>${esc(topic)}</li>`).join('')}</ul></section>` : ''}
+          ${topics?.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Topics</h3><ul class="guest-steps">${topics.map((topic) => `<li>${esc(topic)}</li>`).join('')}</ul></section>` : ''}
           ${quotes?.length ? `<section class="ep__extra"><h3 class="ep__h2">From the Interview</h3>${quotes.map((quote) => `<blockquote class="ep__quote">${esc(quote)}</blockquote>`).join('')}</section>` : ''}
           ${highlights?.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Highlights</h3><ul class="guest-steps">${highlights.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></section>` : ''}
           ${transcriptRows ? `<details class="ep__extra transcript"><summary class="ep__h2">Interview Transcript</summary>
@@ -127,19 +129,19 @@ export async function onRequestGet({ params, env }) {
             <p id="transcript-status" role="status"></p><ol id="transcript-lines">${transcriptRows}</ol></details>` : ''}
           ${clipEmbeds.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Clips</h3>${clipEmbeds.join('')}</section>` : ''}
         </section>
-        <aside class="ep__listen" aria-labelledby="listen-on-title">
+        ${listen ? `<aside class="ep__listen" aria-labelledby="listen-on-title">
           <h2 class="ep__h2" id="listen-on-title">Listen on</h2>
           <ul class="pill-row">${listen}</ul>
-        </aside>
+        </aside>` : ''}
       </div>
     </article>
 
     ${more.length ? `<section class="more" aria-labelledby="more-title">
       <div class="section-head">
-        <h2 class="h2" id="more-title">${esc(moreTitle)}</h2>
+        <h2 class="h2" id="more-title">Related Interviews</h2>
         <a class="text-link" href="/interviews">View All Interviews</a>
       </div>
-      <div class="tiles tiles--four">${more.map((item) => tileHTML(item)).join('')}</div>
+      <div class="tiles tiles--three">${more.map((item) => tileHTML(item)).join('')}</div>
     </section>` : ''}
 
     <nav class="pager" aria-label="More episodes">${pagerLink(older, 'prev')}${pagerLink(newer, 'next')}</nav>

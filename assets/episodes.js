@@ -278,7 +278,7 @@ function classifyGuests(episodes) {
     if (roles.length) ep.details = { ...ep.details, roles };
   }
   const known = episodes.filter((ep) => ep.details.roles?.length)
-    .map(({ guest, details }) => ({ guest, key: nameKey(guest), fullName: /\s/.test(guest.trim()), aliases: details.aliases ?? [], details }));
+    .map(({ guest, guestId, details }) => ({ guest, guestId, key: nameKey(guest), fullName: /\s/.test(guest.trim()), aliases: details.aliases ?? [], details }));
   for (const ep of episodes) {
     if (!ep.details.roles) {
       const names = [nameKey(ep.guest), nameKey(ep.titleGuest)];
@@ -289,6 +289,7 @@ function classifyGuests(episodes) {
         const { roles, collectionTags, aliases } = match.details;
         ep.details = { collectionTags, aliases, ...ep.details, roles };
         ep.guest = ep.details.name || match.guest;
+        ep.guestId = match.guestId;
       }
     }
     if (ep.details.roles?.length && !ep.details.role) ep.details = { ...ep.details, role: ep.details.roles.join(', ') };
@@ -349,6 +350,7 @@ export function interviewsOnly(episodes, settings) {
     const profile = profileFor(ep.guid);
     ep.details = { ...editorial, ...profile };
     ep.guest = profile.name || ep.guest;
+    ep.guestId = profile.sameAs || ep.guid; // the same for every interview with one guest
   }
   classifyGuests(kept);
   for (const ep of kept) ep.alt = `${ep.guest} on ${SHOW_NAME}`;
@@ -405,9 +407,8 @@ export function sanitizeHtml(html) {
 
 /* ---------- interview cards (browser and server) ---------- */
 export function tileHTML(ep, { fullTitle = false } = {}) {
-  const { role, cover, photo, photoAlt, videoUrl } = ep.details || {};
+  const { role, cover, photo, photoAlt } = ep.details || {};
   const heading = fullTitle ? ep.title : roleOf(ep);
-  const action = [videoUrl, ep.youtube].some(youtubeEmbedUrl) ? 'Watch Interview' : 'Explore Interview';
   return `
       <a class="tile" href="${esc(episodeUrl(ep))}">
         <span class="tile__media"><img class="${photo ? '' : 'art'}" src="${esc(photo || cover || ep.image)}" alt="${esc(photoAlt || ep.alt)}" loading="lazy" decoding="async" width="400" height="400"></span>
@@ -416,7 +417,7 @@ export function tileHTML(ep, { fullTitle = false } = {}) {
           <span class="tile__name">${esc(ep.guest)}</span>
           ${role ? `<span class="tile__role">${esc(role)}</span>` : ''}
           ${heading ? `<span class="tile__title">${esc(heading)}</span>` : ''}
-          <span class="tile__action">${action}</span>
+          <span class="tile__action">Explore Interview</span>
         </span>
       </a>`;
 }

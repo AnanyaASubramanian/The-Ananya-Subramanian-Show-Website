@@ -86,12 +86,20 @@ export function editorialCollections(episodes) {
     })).filter(({ interviews }) => interviews.length);
 }
 
-export function relatedInterviews(ep, episodes) {
-  const topics = new Set((ep.details.topics ?? []).map(fold));
-  return episodes.filter((item) => item !== ep).map((item) => {
-    const score = (ep.details.related ?? []).includes(item.interviewSlug) * 1000
-      + item.sports.some((sport) => ep.sports.includes(sport)) * 3
-      + (item.details.topics ?? []).filter((topic) => topics.has(fold(topic))).length * 4;
-    return { item, score };
-  }).sort((a, b) => b.score - a.score).slice(0, 4).map(({ item }) => item);
+// Up to three interviews that share a category with this one: most shared categories
+// first, then newest. Each guest appears once, and repeat guests only fill spare places.
+export function relatedInterviews(ep, episodes, limit = 3) {
+  const shared = new Map();
+  for (const { interviews } of editorialCollections(episodes)) {
+    if (!interviews.includes(ep)) continue;
+    for (const item of interviews) if (item !== ep) shared.set(item, (shared.get(item) ?? 0) + 1);
+  }
+  const matches = [...shared.keys()].sort((a, b) => shared.get(b) - shared.get(a) || (b.date || 0) - (a.date || 0));
+  const sameGuest = (a, b) => a.guestId === b.guestId || fold(a.guest) === fold(b.guest);
+  const picks = [];
+  const repeats = [];
+  for (const item of matches) {
+    ([ep, ...picks].some((other) => sameGuest(item, other)) ? repeats : picks).push(item);
+  }
+  return [...picks, ...repeats].slice(0, limit);
 }
