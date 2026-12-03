@@ -2,8 +2,9 @@
 // REDIRECT_DOMAINS (assets/site.js) go to the same page on SITE_URL.
 import { SITE_URL, REDIRECT_DOMAINS } from '../assets/site.js';
 
-import { categoryPath, legacyCategorySlug } from '../assets/discovery.js';
+import { categoryPath, hasSportsIndustryCategory, legacyCategorySlug, legacySportsIndustrySlug, sportsIndustrySlug } from '../assets/discovery.js';
 import { analyticsEnabled } from './_lib/analytics.js';
+import { getEpisodes } from './_lib/feed.js';
 
 const OTHER_DOMAINS = new Set(REDIRECT_DOMAINS);
 
@@ -12,13 +13,21 @@ export async function onRequest({ request, next, env }) {
   const libraryPaths = ['/guests', '/guests/', '/guests.html', '/episodes', '/episodes/', '/interviews.html', '/interviews/'];
   const path = libraryPaths.includes(url.pathname) ? '/interviews' : url.pathname;
   const oldFilters = ['collection', 'role', 'topic', 'year', 'sort', 'sport', 'q'];
-  if (path === '/interviews' && ['GET', 'HEAD'].includes(request.method) &&
-      oldFilters.some((key) => url.searchParams.has(key))) {
-    const category = legacyCategorySlug(url.searchParams.get('collection'), url.searchParams.getAll('role'));
-    url.pathname = category ? categoryPath(category) : path;
+  const methodSupportsRedirect = ['GET', 'HEAD'].includes(request.method);
+  const oldDirectory = path === '/interviews' && oldFilters.some((key) => url.searchParams.has(key));
+  const oldIndustry = path.replace(/\/$/, '') === categoryPath(legacySportsIndustrySlug);
+  if (methodSupportsRedirect && (oldDirectory || oldIndustry)) {
+    const category = oldIndustry ? sportsIndustrySlug
+      : legacyCategorySlug(url.searchParams.get('collection'), url.searchParams.getAll('role'));
+    let available = Boolean(category);
+    if (category === sportsIndustrySlug) {
+      try { available = hasSportsIndustryCategory(await getEpisodes(env)); }
+      catch { available = false; }
+    }
+    url.pathname = available ? categoryPath(category) : '/interviews';
     for (const key of oldFilters) url.searchParams.delete(key);
     const target = OTHER_DOMAINS.has(url.hostname) ? SITE_URL + url.pathname + url.search : url.href;
-    return Response.redirect(target + '#', 301);
+    return Response.redirect(target + '#', category === sportsIndustrySlug && !available ? 302 : 301);
   }
   if (OTHER_DOMAINS.has(url.hostname)) {
     return Response.redirect(SITE_URL + path + url.search, 301);

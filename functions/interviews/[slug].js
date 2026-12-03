@@ -8,7 +8,7 @@ import {
 } from '../../assets/episodes.js';
 import { SITE_URL, SHOW_NAME, LINKS, ICON, extLink } from '../../assets/site.js';
 
-import { countryName, editorialCollections, relatedInterviews } from '../../assets/discovery.js';
+import { countryName, editorialCollections, hasSportsIndustryCategory, relatedInterviews } from '../../assets/discovery.js';
 import { renderInterviewArchive } from '../_lib/interview-archive.js';
 
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
@@ -32,7 +32,7 @@ export async function onRequestGet({ params, env }) {
   if (i === -1) {
     const categories = editorialCollections(episodes);
     const category = categories.find((item) => item.slug === slug);
-    if (category) return renderInterviewArchive(category.interviews, category);
+    if (category) return renderInterviewArchive(category.interviews, { category, industryAvailable: hasSportsIndustryCategory(episodes) });
     return messagePage({
       status: 404, path, title: `Episode not found · ${SHOW_NAME}`, heading: "We couldn't find that episode",
       text: 'The link may have a typo, or the episode may have moved. Find every published interview in the library.',
@@ -165,6 +165,7 @@ export async function onRequestGet({ params, env }) {
     description,
     path,
     page: 'episode',
+    industryAvailable: hasSportsIndustryCategory(episodes),
     body,
     image: seo?.image || image,
     imageAlt: alt,

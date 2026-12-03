@@ -7,7 +7,7 @@
    Your settings (the filter lists, links, …) live at the top of site.js.
    ========================================================================== */
 
-import { featuredSlugs, interviewDetails, interviewVideos } from './editorial.js';
+import { interviewDetails, interviewVideos } from './editorial.js';
 import { guestProfiles } from './guest-profiles.js';
 
 export const LOGO = '/assets/logo.png';
@@ -165,13 +165,6 @@ export function detectSport(title, body) {
   return best;
 }
 
-// The sports present in a list of episodes, in display order.
-export function sportsIn(episodes) {
-  const present = new Set(episodes.flatMap((ep) => ep.sports));
-  const known = SPORTS.map(([name]) => name).filter((name) => present.has(name));
-  return [...new Set([...known, ...present])];
-}
-
 // The show notes' sentences (no hashtags or leading emoji), leaving out any that
 // contain one of the excluded words. "U.S. at", "Dr. Rao" and "vs. India" aren't split.
 function sentencesOf(desc, avoid = []) {
@@ -225,9 +218,11 @@ export function parseFeed(xml) {
     const seconds = durationToSeconds(tagText(item, 'itunes:duration'));
     const feedNum = parseInt(tagText(item, 'itunes:episode'), 10);
     const pub = new Date(tagText(item, 'pubDate'));
+    const sourceGuid = tagText(item, 'guid');
     const episodeImage = tagAttr(item, 'itunes:image', 'href') || null;
     return {
-      id: tagText(item, 'guid') || `ep${i}`,
+      id: sourceGuid || `ep${i}`,
+      sourceGuid: sourceGuid || null,
       title,
       guest: displayGuest(title),
       html,
@@ -306,7 +301,6 @@ export function interviewsOnly(episodes, settings) {
     ep.sports = [...new Set((details.sports ?? [primarySport]).filter((sport) => typeof sport === 'string')
       .map((sport) => sport.trim()).filter(Boolean))];
     ep.publicationStatus = details.publicationStatus ?? 'published';
-    ep.featured = details.featured ?? featuredSlugs.includes(ep.interviewSlug);
     return ep.publicationStatus === 'published' && (!ep.date || ep.date.getTime() <= now);
   });
 }
@@ -350,10 +344,9 @@ export function sanitizeHtml(html) {
 }
 
 /* ---------- interview cards (browser and server) ---------- */
-export function tileHTML(ep, { featured = false, fullTitle = false } = {}) {
-  const { role, cover, photo, photoAlt, summary, highlights, videoUrl } = ep.details || {};
+export function tileHTML(ep, { fullTitle = false } = {}) {
+  const { role, cover, photo, photoAlt, videoUrl } = ep.details || {};
   const heading = fullTitle ? ep.title : roleOf(ep);
-  const caption = highlights?.[0] || summary || ep.quote;
   const action = videoUrl || ep.youtube ? 'Watch Interview' : 'Explore Interview';
   return `
       <a class="tile" href="${esc(episodeUrl(ep))}">
@@ -363,7 +356,6 @@ export function tileHTML(ep, { featured = false, fullTitle = false } = {}) {
           <span class="tile__name">${esc(ep.guest)}</span>
           ${role ? `<span class="tile__role">${esc(role)}</span>` : ''}
           ${heading ? `<span class="tile__title">${esc(heading)}</span>` : ''}
-          ${featured && caption ? `<span class="tile__summary">${esc(caption)}</span>` : ''}
           <span class="tile__action">${action}</span>
         </span>
       </a>`;

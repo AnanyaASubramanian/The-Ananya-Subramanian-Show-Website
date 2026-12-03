@@ -1,35 +1,31 @@
-import { episodeUrl, esc } from './episodes.js';
-import { categoryPath, editorialCollections, guestRoles } from './discovery.js';
-import { loadEpisodes } from './site.js';
+import { esc } from './episodes.js';
+import { categoryPath, editorialCollections } from './discovery.js';
+import { ICON, loadEpisodes } from './site.js';
 
 const section = document.querySelector('[data-collections]');
-const portrait = (ep) => ep.details.photo || ep.details.cover || ep.episodeImage;
+const icons = {
+  athletes: 'M7 4h10v4a5 5 0 0 1-10 0V4Zm0 2H4v1a4 4 0 0 0 4 4m9-5h3v1a4 4 0 0 1-4 4m-4 2v5m-4 2h8',
+  coaches: 'M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13',
+  presenters: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0V6Zm-3 5a6 6 0 0 0 12 0m-6 6v4m-3 0h6',
+  creators: 'M4 6h16v12H4zM10 9l5 3-5 3V9Z',
+  'journalists-analysts': 'M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5',
+  founders: 'M4 20h16M6 20V9h5v11m2 0V4h5v16m-3-12h1m-1 4h1m-1 4h1',
+  leadership: 'M5 21V4m0 1c5-5 9 4 14 0v10c-5 4-9-5-14 0',
+  'sports-industry-professionals': 'M3 7h18v13H3zM8 7V4h8v3m-13 6h18m-11-1h4v3h-4z',
+};
 
 loadEpisodes().then(({ episodes, sample }) => {
   if (sample) return;
   const groups = editorialCollections(episodes);
   if (!groups.length) return;
 
-  const shown = new Set();
-  section.querySelector('[data-collection-grid]').innerHTML = groups.map(({ slug, title, roles, interviews }) => {
-    const eligible = interviews.filter((ep) => ep.details.role && portrait(ep));
-    const fresh = eligible.filter((ep) => !shown.has(ep.guest));
-    const guest = fresh.find((ep) => roles.includes(guestRoles(ep)[0])) || fresh[0] || eligible[0] || interviews[0];
-    shown.add(guest.guest);
-    const image = portrait(guest);
-    const path = categoryPath(slug);
-    return `<article class="collection-card">
-      ${image ? `<img src="${esc(image)}" alt="${esc(guest.details.photoAlt || '')}" width="400" height="400" loading="lazy" decoding="async">` : ''}
-      <div class="collection-card__body">
-        <div>
-          <h3><a class="collection-card__episode" href="${path}">${esc(title)}</a></h3>
-          <p><span>${interviews.length} ${interviews.length === 1 ? 'interview' : 'interviews'}</span></p>
-        </div>
-        <p><strong>${esc(guest.guest)}</strong>${guest.details.role ? `<br><span>${esc(guest.details.role)}</span>` : ''}</p>
-        <p><a class="collection-card__episode" href="${esc(episodeUrl(guest))}">${esc(guest.title)}</a></p>
-        <a class="text-link" href="${path}" aria-label="Explore all ${esc(title)} interviews">Explore All</a>
-      </div>
-    </article>`;
-  }).join('');
+  section.querySelector('[data-collection-grid]').innerHTML = groups.map(({ slug, title, homepageDescription }) => `<a class="collection-card" href="${categoryPath(slug)}" aria-labelledby="collection-${slug}">
+      <svg class="collection-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="${icons[slug]}"/>
+      </svg>
+      <h3 id="collection-${slug}">${esc(title)}</h3>
+      <p>${esc(homepageDescription)}</p>
+      <span class="text-link">Explore Interviews ${ICON.arrow}</span>
+    </a>`).join('');
   section.hidden = false;
 });

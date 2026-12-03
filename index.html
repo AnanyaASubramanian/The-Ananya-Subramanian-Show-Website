@@ -33,6 +33,7 @@
   <script type="module" src="/assets/site.js"></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "The Ananya Subramanian Show", "url": "https://theananyashow.com/"}, {"@type": "PodcastSeries", "name": "The Ananya Subramanian Show", "url": "https://theananyashow.com/", "webFeed": "https://theananyashow.com/feed", "author": {"@type": "Person", "name": "Ananya Subramanian", "url": "https://theananyashow.com/about"}}]}</script>
   <script type="module" src="/assets/home.js"></script>
+  <script type="module" src="/assets/subscription.js"></script>
   <script type="module" src="/assets/collections.js"></script>
 </head>
 <body>
@@ -58,21 +59,26 @@
         </figure>
       </div>
     </section>
-    <div class="credibility" hidden><ul class="editorial-shell stat-list" data-statistics aria-label="The show at a glance"></ul></div>
+    <section class="editorial-shell homepage-milestone" data-milestone aria-labelledby="milestone-title" hidden>
+      <p class="eyebrow">The Journey So Far</p>
+      <h2 class="h2" id="milestone-title"></h2>
+      <p class="homepage-milestone__subtitle">Connecting with the people who make sport extraordinary.</p>
+      <p class="homepage-milestone__closing">And we're just getting started.</p>
+    </section>
 
     <div class="editorial-shell editorial-flow">
-    <section class="editorial-section" data-featured aria-labelledby="featured-title" hidden>
-      <div class="section-head"><h2 class="h2" id="featured-title">Featured conversations</h2><a class="text-link" href="/interviews">View All Interviews</a></div>
-      <div class="tiles tiles--featured"></div>
-    </section>
       <section class="editorial-section" data-latest aria-labelledby="latest-title" hidden>
         <div class="section-head"><h2 class="h2" id="latest-title">Latest interviews</h2><a class="text-link" href="/interviews">View All Interviews</a></div>
         <div class="tiles tiles--four"></div>
       </section>
-      <p class="feed-status" data-home-status role="status"></p>
+      <p class="feed-status" data-home-status role="status" hidden></p>
 
       <section class="editorial-section" data-collections id="editorial-collections" aria-labelledby="collections-title" hidden>
-        <div class="section-head"><h2 class="h2" id="collections-title">Meet the People Who Make Sport.</h2><a class="text-link" href="/interviews">View All Interviews</a></div>
+        <div class="collection-intro">
+          <p class="eyebrow">Explore the Conversations</p>
+          <h2 class="h2" id="collections-title">The People Who Make Sport.</h2>
+          <p>Different perspectives. Extraordinary journeys. Discover the voices shaping the sporting world.</p>
+        </div>
         <div class="collection-grid" data-collection-grid></div>
       </section>
       <section class="editorial-section editorial-split" data-studio-preview hidden aria-labelledby="studio-preview-title">
@@ -108,15 +114,33 @@
         </div>
       </section>
 
-      <section class="editorial-section" id="listen" aria-labelledby="listen-title">
-        <h2 class="h2" id="listen-title">Watch and listen</h2>
-        <div class="cta-row">
-          <ul class="pill-row" data-platforms></ul>
-          <button class="btn btn--accent" id="play-latest" type="button" hidden>Play latest episode</button>
-          <a class="btn btn--outline" href="/be-a-guest">Be a Guest</a>
-        </div>
+      <section class="editorial-banner platform-follow" id="listen" aria-labelledby="listen-title">
+        <p class="eyebrow">Stay in the Conversation</p>
+        <h2 class="h2" id="listen-title">Never Miss a Story.</h2>
+        <p class="page-lead">Follow The Ananya Subramanian Show on your favorite platforms for new interviews, exclusive clips and conversations beyond the scoreboard.</p>
+        <ul class="pill-row" data-platforms data-platform-icons></ul>
       </section>
     </div>
+    <section class="subscription" id="episode-subscription" hidden aria-labelledby="subscription-title">
+      <div class="editorial-shell subscription__content">
+        <div>
+          <p class="eyebrow">Stay in the Conversation</p>
+          <h2 class="h2" id="subscription-title">Never Miss a Story.</h2>
+          <p>Be the first to know when a new conversation goes live. Straight to your inbox.</p>
+        </div>
+        <form class="subscription__form" method="post" aria-describedby="subscription-privacy">
+          <label class="field" for="subscription-email">Email address
+            <input id="subscription-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          </label>
+          <label class="subscription__consent"><input name="consent" type="checkbox" required> I agree to receive new interview emails.</label>
+          <div id="subscription-challenge"></div>
+          <p id="subscription-privacy">No spam. Just new conversations. Unsubscribe anytime. <a href="/privacy">Privacy policy</a></p>
+          <button class="btn btn--accent" type="submit">Subscribe</button>
+          <p id="subscription-status" role="status"></p>
+          <p id="subscription-error" role="alert"></p>
+        </form>
+      </div>
+    </section>
   </main>
   <div id="site-footer"></div>
 </body>

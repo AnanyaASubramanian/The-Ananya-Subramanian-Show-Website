@@ -15,7 +15,18 @@ export const guestProfessions = [
   "Entrepreneur",
   "Sports Administrator",
   "Sports Executive",
-  "Sporting Professional"
+  "Sports Physiotherapist",
+  "Sports Psychologist",
+  "Umpire",
+  "Referee",
+  "Athlete Agent",
+  "Athlete Manager",
+  "Talent Scout",
+  "Sports Photographer",
+  "Team Operations Professional",
+  "Strength & Conditioning Specialist",
+  "Equipment Specialist",
+  "Sports Industry Specialist"
 ];
 
 export const guestProfiles = {
@@ -81,8 +92,8 @@ export const guestProfiles = {
   },
   // Shaheed Keshvani
   "e68c2246-06dd-4c43-9d7c-c628bc04b3d3": {
-    roles: ["Athlete", "Coach", "Sporting Professional"],
-    collectionTags: ["behind-the-game"],
+    roles: ["Athlete", "Coach", "Strength & Conditioning Specialist"],
+    role: "High-performance coach, strength and conditioning specialist, and former Canada cricketer",
   },
   // Shubham Ranjane
   "444f3600-aa39-462c-b823-fca32429315c": {
@@ -108,7 +119,6 @@ export const guestProfiles = {
   // Wicket Wispers
   "c77e9cb0-a66c-4bd6-9866-4ce4a464ea7a": {
     name: "Wicket Wispers",
-    collectionTags: ["behind-the-game"],
   },
   // Prem Ahire
   "f0a6220a-d8b4-4376-b23f-0c27f6712217": {
@@ -129,7 +139,6 @@ export const guestProfiles = {
   // Los Angeles Lashings
   "b20f8bc1-5868-4a6d-896c-a7d0ea6e69cb": {
     name: "Los Angeles Lashings",
-    collectionTags: ["behind-the-game"],
   },
   // Sujith Gowda
   "ba5b5e55-bb38-42e6-9088-4ebc7a61db32": {
@@ -158,9 +167,8 @@ export const guestProfiles = {
   },
   // Marty Kain
   "0d6e6454-adc0-4e63-b9b2-fffdec597008": {
-    roles: ["Athlete", "Sporting Professional"],
+    roles: ["Athlete"],
     role: "Former professional cricketer working in player development",
-    collectionTags: ["behind-the-game"],
   },
   // Karthik Gattepalli
   "fba7edd1-1eb3-47d0-b215-9802f9e20975": {
@@ -175,7 +183,6 @@ export const guestProfiles = {
   // Crown Cricket Academy
   "9db8c56f-31a0-494a-a6e8-2e36ef42e509": {
     name: "Crown Cricket Academy",
-    collectionTags: ["behind-the-game"],
   },
   // Coach Vincent
   "9022510d-9a5f-42ca-b678-09277ca872b7": {

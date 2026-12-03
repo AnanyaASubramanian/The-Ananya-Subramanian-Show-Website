@@ -2,7 +2,7 @@
 
 Reviewed all 50 published interview records in the December 2, 2026 RSS snapshot against the show’s published episode titles and notes and existing editorial biographies. Repeat appearances are listed individually to make the audit traceable. Role labels describe work documented in those sources, including past work. Episode numbering reflects the snapshot.
 
-A review flag identifies an unresolved identity, exact title or profession. Guests with verified roles retain those classifications while the open question is reviewed. Episodes with no verified profession are available in All Guests. The organization-only episodes can also appear in Behind the Game based on their editorial subject.
+A review flag identifies an unresolved identity, exact title or profession. Guests with verified roles retain those classifications while the open question is reviewed. Episodes with no verified profession are available in All Interviews.
 
 | Episode | Guest or credited organization | Verified professions | Evidence or follow-up |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ A review flag identifies an unresolved identity, exact title or profession. Gues
 | 41 | [Kristopher Ramsaran](https://theananyashow.com/interviews/kristopher-ramsaran) | Athlete, Coach | Domestic and MLC play and coaching younger players |
 | 40 | [Gaurav Dhiman](https://theananyashow.com/interviews/gaurav-dhiman) | Athlete, Coach, Broadcaster, Sports Executive | India Under-19, broadcasting, coaching and technical director at Roar Cricket Academy |
 | 39 | [Nikhil](https://theananyashow.com/interviews/nikhil) | Content Creator | **Review** · Recurring contributor credited to the cricket channel; verify exact channel title |
-| 38 | [Shaheed Keshvani](https://theananyashow.com/interviews/shaheed-keshvani) | Athlete, Coach, Sporting Professional | Former Canada player, high-performance coach and strength and conditioning specialist |
+| 38 | [Shaheed Keshvani](https://theananyashow.com/interviews/shaheed-keshvani) | Athlete, Coach, Strength & Conditioning Specialist | Published notes explicitly identify the specialist role. Included in Sports Industry Professionals. |
 | 37 | [Shubham Ranjane](https://theananyashow.com/interviews/shubham-ranjane) | Athlete | USA international and Indian domestic cricket |
 | 36 | [Mohor Chaudhuri](https://theananyashow.com/interviews/mohor-chaudhuri) | Presenter, Broadcaster | RevSportz sports anchoring and presenting |
 | 35 | [Harmeet Singh](https://theananyashow.com/interviews/harmeet-singh) | Athlete | India Under-19 and USA international play |
@@ -34,7 +34,7 @@ A review flag identifies an unresolved identity, exact title or profession. Gues
 | 25 | [Ujjwal Vinnakota](https://theananyashow.com/interviews/ujjwal-vinnakota) | Athlete | All-rounder in the US cricket system |
 | 24 | [Shadley van Schalkwyk](https://theananyashow.com/interviews/shadley-van-schalkwyk) | Athlete | USA international and 2026 T20 World Cup bowler |
 | 23 | [Shashwat Kohli](https://theananyashow.com/interviews/shashwat-kohli) | Athlete | Indian domestic cricket and Minor League Cricket |
-| 22 | [Marty Kain](https://theananyashow.com/interviews/marty-kain) | Athlete, Sporting Professional | **Review** · Professional playing and current development work; verify whether the formal title is coach |
+| 22 | [Marty Kain](https://theananyashow.com/interviews/marty-kain) | Athlete | **Review** · The notes confirm playing and involvement in player development. Confirm the exact coaching or specialist role before adding another category. |
 | 21 | [Karthik Gattepalli](https://theananyashow.com/interviews/karthik-gattepalli) | Athlete | USA Under-19, Minor League Cricket and MLC draft |
 | 20 | [Saanchi Khanna](https://theananyashow.com/interviews/saanchi-khanna) | Presenter, Content Creator, Founder | Presenting, creating and starting Cricversee |
 | 19 | [Crown Cricket Academy](https://theananyashow.com/interviews/inside-crown-cricket-academy-what-it-takes-to-develop-the-ne) | Pending | **Review** · Crown Cricket Academy episode; confirm the individuals and roles represented |
@@ -56,3 +56,20 @@ A review flag identifies an unresolved identity, exact title or profession. Gues
 | 3 | [Ketan Kumari](https://theananyashow.com/interviews/ketan-kumari) | Pending | **Review** · Women’s cricket discussion and a handle do not establish a specific professional role |
 | 2 | [Arjun](https://theananyashow.com/interviews/arjun) | Content Creator | **Review** · Named show affiliation and coverage of American cricket; verify exact show title or format before adding another role |
 | 1 | [Dipak Nair](https://theananyashow.com/interviews/dipak-nair) | Pending | **Review** · Cricket conversation and a handle do not establish a specific professional role |
+
+
+## Sports Industry Professionals reclassification
+
+Reviewed the 13 interviews previously grouped in the retired category against their published notes. The new category includes guests with verified specialist roles, including distinct specialist roles held alongside playing or coaching.
+
+| Guests or interviews reviewed | Outcome |
+| --- | --- |
+| Shaheed Keshvani | Included as a strength and conditioning specialist. His Athlete and Coach classifications also apply. |
+| Lloyd Jodah | Founders & Entrepreneurs and Sports Leadership. His documented work is founding and administering American College Cricket. |
+| Bipul Sharma, Kristopher Ramsaran, Prem Ahire, Coach Nitish Salekar and Coach Vincent | Athletes and Coaches & Mentors. Salekar also qualifies for Sports Leadership through his head coaching role. |
+| Gaurav Dhiman | Athletes, Coaches & Mentors, Presenters & Broadcasters and Sports Leadership. His documented academy title is an executive role. |
+| Mohor Chaudhuri | Presenters & Broadcasters. |
+| Marty Kain | Athletes. **Review** · Confirm his precise player development role and whether it is a specialist or a coaching position. |
+| Wicket Wispers | All Interviews. **Review** · The episode credits the channel. Confirm the participants and their roles. |
+| Los Angeles Lashings | All Interviews. **Review** · Confirm which team representatives appeared and whether their work involved team operations. |
+| Crown Cricket Academy | All Interviews. **Review** · Confirm the participant names and whether they held specialist or coaching roles. |
