@@ -25,4 +25,4 @@ document.addEventListener('playing', (event) => {
   if (event.target instanceof HTMLAudioElement && path.startsWith('/interviews/')) track('audio_play', path);
 }, true);
 document.addEventListener('interview-video-start', () => track('video_start', path));
-document.addEventListener('inquiry-draft', (event) => track('draft_open', event.detail));
+document.addEventListener('inquiry-sent', (event) => track('inquiry_sent', event.detail));

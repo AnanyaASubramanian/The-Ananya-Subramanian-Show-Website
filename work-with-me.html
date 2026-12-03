@@ -59,7 +59,7 @@
     <section class="editorial-section editorial-split inquiry" id="inquiry" aria-labelledby="inquiry-title">
       <div class="editorial-copy">
         <h2 class="h2" id="inquiry-title">Partnership Inquiry</h2>
-        <p>The form prepares a draft in your email app. Send it from there to complete your inquiry.</p>
+        <p>Complete the form to send your inquiry straight to Ananya's inbox.</p>
         <p>Prefer to write directly? <a href="mailto:ananya.a.subramanian@gmail.com" data-mailto="Partnership inquiry" data-email>ananya.a.subramanian@gmail.com</a></p>
       </div>
       <form class="inquiry-form" data-inquiry="Partnership" hidden>
@@ -70,9 +70,11 @@
         <label class="field">Partnership type<select name="Partnership type" required><option value="">Select an option</option><option>Show sponsorship</option><option>Sports media collaboration</option><option>Hosting and presenting</option><option>Studio partnership</option><option>Other</option></select></label>
         <label class="field field--wide">Message<textarea name="Message" rows="6" maxlength="1200" required></textarea></label>
         <div class="field--wide">
-          <button class="btn btn--accent" type="submit">Open Email Draft</button>
+          <div class="sr-only" aria-hidden="true"><label>Leave this field empty<input type="text" name="trap" tabindex="-1" autocomplete="off"></label></div>
+          <div class="inquiry-challenge"></div>
+          <button class="btn btn--accent" type="submit">Send Inquiry</button>
           <p class="inquiry-status" role="status"></p>
-          <a class="text-link copy-inquiry" hidden>Open draft again</a>
+          <p class="inquiry-status inquiry-status--error" role="alert"></p>
         </div>
       </form>
     </section>
