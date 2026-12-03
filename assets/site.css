@@ -348,7 +348,7 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
 .faq summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
 .faq details p { padding-bottom: 15px; color: var(--muted); }
 .inquiry-form { display: grid; gap: 15px; min-width: 0; }
-.field { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; min-width: 0; }
+.field { display: grid; align-content: start; gap: 6px; font-size: .875rem; font-weight: 600; min-width: 0; }
 .field input, .field select, .field textarea {
   width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid #82796b;
   border-radius: 3px; background: var(--card); color: var(--ink); font: 400 1rem/1.4 var(--sans);

@@ -54,10 +54,17 @@ async function deliver(env, id, inquiry) {
   }
 }
 
-export function onRequestGet({ env, request, waitUntil }) {
-  if (!configured(env, request)) return json({}, 503);
-  // Opening a form also clears expired records, so no schedule is needed.
-  waitUntil(expireRecords(env).catch((error) => console.error('Inquiry cleanup failed', error.name)));
+export async function onRequestGet({ env, request }) {
+  if (!configured(env, request)) {
+    console.error('Inquiry form is not configured for this address');
+    return json({}, 503);
+  }
+  // Opening a form clears expired records, so no schedule is needed. It also confirms the
+  // table exists, so a visitor learns that the form is unavailable before filling it in.
+  try { await expireRecords(env); } catch (error) {
+    console.error('Inquiry database unavailable', error.message);
+    return json({}, 503);
+  }
   return json({ siteKey: env.TURNSTILE_SITE_KEY });
 }
 
@@ -86,7 +93,7 @@ export async function onRequestPost({ env, request, waitUntil }) {
     if (!await delivery) return json({ message: unavailable }, 503);
     return json({ message: 'Thank you for reaching out! Your inquiry has been submitted. I look forward to connecting with you.' });
   } catch (error) {
-    console.error('Inquiry failed', error.name);
+    console.error('Inquiry failed', error.name, error.message);
     return json({ message: unavailable }, 503);
   }
 }
