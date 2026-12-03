@@ -4,7 +4,8 @@ import { SITE_URL, SHOW_NAME, headerHTML, footerHTML, playerHTML } from '../../a
 import { esc } from '../../assets/episodes.js';
 import { TTL } from './feed.js';
 
-const DEFAULT_IMAGE = `${SITE_URL}/assets/poster-landscape.jpg`;
+const DEFAULT_IMAGE = `${SITE_URL}/assets/social-preview-2026-12.jpg`;
+const DEFAULT_IMAGE_ALT = `Every Voice. Every Sport. Every Story. ${SHOW_NAME}, Beyond the Scoreboard, with host Ananya Subramanian`;
 const FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&amp;display=swap';
 
 export function renderPage({
@@ -14,11 +15,13 @@ export function renderPage({
 }) {
   const url = SITE_URL + path;
   const img = image ? (/^https?:/i.test(image) ? image : SITE_URL + image) : DEFAULT_IMAGE;
+  const alt = esc(image ? imageAlt : DEFAULT_IMAGE_ALT);
   const imgMeta = image
-    ? `<meta property="og:image:alt" content="${esc(imageAlt)}">`
-    : `<meta property="og:image:width" content="1920">
-  <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="${esc(SHOW_NAME)} logo with the line Conversations across world sports">`;
+    ? `<meta property="og:image:alt" content="${alt}">`
+    : `<meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${alt}">`;
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -40,6 +43,7 @@ export function renderPage({
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${esc(img)}">
+  <meta name="twitter:image:alt" content="${alt}">
 
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
