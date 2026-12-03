@@ -168,6 +168,8 @@ npx wrangler d1 execute ananya-show-newsletter --remote --file migrations/0003_i
 
 After editing `assets/inquiry.js`, update its `?v=` version in both pages. `node tests/inquiry.mjs` fails and prints the new value until you do. The live domain lets browsers keep scripts for four hours, so without a new version returning visitors run the old script against the new form.
 
+`functions/_middleware.js` adds the HTTPS (HSTS), anti-framing and content-type headers. It also returns 404 for repository files that are not part of the site: dotfiles, Markdown, `functions`, `migrations`, `tests` and `workers`. If the form's fields, providers or retention change, update `functions/privacy.js`.
+
 Run `node tests/inquiry.mjs` for the automated checks, which send no email. To send a real email from your computer:
 
 1. Create an ignored `.dev.vars` containing a Resend key and Cloudflare's public Turnstile test keys. The endpoint accepts test keys only on localhost.

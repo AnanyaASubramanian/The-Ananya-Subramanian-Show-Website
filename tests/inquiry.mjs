@@ -162,6 +162,21 @@ for (const host of ['ananyasubramanian.com', 'theananyasubramanianshow.com', 'ww
   assert.equal(response.headers.get('Location'), origin + '/api/inquiry');
 }
 
+// Security headers on every response, and no internal repository files.
+const visit = (path, base = origin) => middleware({ env, request: new Request(base + path), next: async () => new Response('site', { headers: { 'X-Kept': 'yes' } }) });
+for (const response of [await visit('/be-a-guest'), await visit('/be-a-guest', 'https://ananyasubramanian.com'), await visit('/README.md')]) {
+  assert.match(response.headers.get('Strict-Transport-Security'), /max-age=\d{7,}/);
+  assert.equal(response.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+}
+for (const path of ['/README.md', '/%52EADME.md', '//README.md', '/GUEST-CLASSIFICATION-AUDIT.md', '/.dev.vars.example', '/%2edev.vars', '/.github/workflows/newsletter.yml',
+  '/.gitignore', '/migrations/0003_inquiries.sql', '/%6digrations/0003_inquiries.sql', '/migrations%2f0003_inquiries.sql', '/tests/inquiry.mjs', '/workers/newsletter-scheduler/index.js', '/%']) {
+  assert.equal((await visit(path)).status, 404, path);
+}
+for (const path of ['/', '/be-a-guest', '/api/inquiry', '/privacy', '/interviews/uzma-iftikhar', '/robots.txt', '/.well-known/security.txt']) {
+  const response = await visit(path);
+  assert.deepEqual([response.status, response.headers.get('X-Kept')], [200, 'yes'], path);
+}
+
 // Turnstile: invalid, expired, wrong host, wrong action, test keys, outage and reuse.
 for (const result of [{ success: false, 'error-codes': ['invalid-input-response'] }, { success: false, 'error-codes': ['timeout-or-duplicate'] },
   { success: true, hostname: 'other.example', action: 'inquiry' }, { success: true, hostname: 'theananyashow.com', action: 'subscribe' },
@@ -321,6 +336,8 @@ const version = createHash('sha256').update(script).digest('hex').slice(0, 8);
 // The server's field rules match the two forms.
 for (const [file, type] of [['be-a-guest.html', 'Guest'], ['work-with-me.html', 'Partnership']]) {
   const html = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+  // Without this, a browser that submits before the script runs would put the message in the page address.
+  assert.match(html, /<form class="inquiry-form"[^>]* method="post"/);
   assert(html.includes(`src="/assets/inquiry.js?v=${version}"`), `Update the script address in ${file} to /assets/inquiry.js?v=${version}`);
   const source = type === 'Guest' ? guest : partner;
   const names = [...html.matchAll(/<(?:input|select|textarea)[^>]* name="([^"]+)"/g)].map((match) => match[1]);

@@ -1,5 +1,6 @@
 // Runs before every page: one address for the site. Visitors on any domain in
 // REDIRECT_DOMAINS (assets/site.js) go to the same page on SITE_URL.
+// It also sets security headers and keeps the repository's internal files private.
 import { SITE_URL, REDIRECT_DOMAINS } from '../assets/site.js';
 
 import { categoryPath, hasSportsIndustryCategory, legacyCategorySlug, legacySportsIndustrySlug, sportsIndustrySlug } from '../assets/discovery.js';
@@ -8,7 +9,27 @@ import { getEpisodes } from './_lib/feed.js';
 
 const OTHER_DOMAINS = new Set(REDIRECT_DOMAINS);
 
-export async function onRequest({ request, next, env }) {
+// Pages publishes the whole repository root, including files that are not part of the site.
+function internalFile(pathname) {
+  let path;
+  try { path = decodeURIComponent(pathname); } catch { return true; }
+  path = path.replace(/[\\/]+/g, '/').toLowerCase();
+  return /\/\.(?!well-known\/)/.test(path) || /^\/(?:functions|migrations|tests|workers|node_modules)(?:\/|$)/.test(path) || path.endsWith('.md');
+}
+
+export async function onRequest(context) {
+  const internal = internalFile(new URL(context.request.url).pathname);
+  const original = internal ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }) : await route(context);
+  const response = new Response(original.body, original);
+  // Browsers that have visited once go straight to HTTPS for the next six months.
+  response.headers.set('Strict-Transport-Security', 'max-age=15552000');
+  // Other sites cannot place the forms inside a frame.
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  return response;
+}
+
+async function route({ request, next, env }) {
   const url = new URL(request.url);
   const libraryPaths = ['/guests', '/guests/', '/guests.html', '/episodes', '/episodes/', '/interviews.html', '/interviews/'];
   const path = libraryPaths.includes(url.pathname) ? '/interviews' : url.pathname;
