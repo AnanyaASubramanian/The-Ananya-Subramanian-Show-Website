@@ -408,15 +408,10 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
 .ep__name { font-size: clamp(2rem, 4.6vw, 4.5rem); line-height: 1.05; }
 .video-cover { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--ink); }
 .video-cover :focus-visible { outline-color: var(--accent); }
-.transcript summary, .milestone-list summary { cursor: pointer; padding-block: .6em; }
+.transcript summary { cursor: pointer; padding-block: .6em; }
 .transcript ol { list-style: none; }
 .transcript li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .transcript [data-seek] { margin-inline-end: .35em; }
-.milestone-list { padding-inline-start: 1.4em; }
-.milestone-list li { border-bottom: 1px solid var(--line); padding: .45rem .2rem; }
-.milestone-list summary { font-weight: 700; }
-.milestone-list summary span { color: var(--accent-ink); margin-inline-end: .65em; }
-.milestone-list p { padding: 0 1rem 1rem; }
 
 .printable > .stat-list { padding: 1rem 0; }
 [data-studio-preview] img { border-radius: var(--r-xl); }

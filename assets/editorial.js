@@ -18,12 +18,15 @@ export const legacyCollections = {
   'career-journeys': 'Career Journeys',
 };
 
+// The timeline on /the-journey. `future` marks a goal with an outlined marker.
 export const journey = [
-  { label: '2011', title: 'A sports fan from Texas', text: 'Ananya grew up in Texas with the NFL as her first love. In 2011, she watched the Cricket World Cup with her family and saw MS Dhoni hit the six that brought India the trophy.' },
-  { label: '2024', title: 'Cricket, rediscovered', text: 'After drifting away from cricket, Ananya watched the USA defeat Pakistan at the T20 World Cup. It reignited her interest in the game and its growing presence in America.' },
-  { label: 'Early interviews', title: 'Founding Yorker', text: 'Ananya entered sports media through solo cricket analysis, then discovered that what truly excited her was meaningful conversation and the human stories behind the athletes.' },
-  { label: 'The show evolves', title: 'The Ananya Subramanian Show', text: 'What began as Yorker became a platform for long-form conversations about the experiences that shape people in sport.' },
-  { label: '2027 goal', title: 'Multi-sport expansion', text: 'Bring the same long-form interviewing approach to more sports and connect with guests across borders.' },
+  { label: 'The Beginning', title: 'Growing Up With Football', text: 'Growing up in Texas, the NFL became my first love and introduced me to the world of sports.' },
+  { label: '2011', title: 'Discovering Cricket', text: 'Watching India lift the Cricket World Cup with my family introduced me to another sporting world.' },
+  { label: '2024', title: 'Rediscovering the Game', text: 'USA’s historic victory over Pakistan reignited my passion for cricket and inspired me to learn everything I could.' },
+  { label: 'The Early Days', title: 'Finding My Voice', text: 'Beginning with solo cricket analysis, I discovered that my real passion was exchanging perspectives and telling athletes’ stories.' },
+  { label: 'A New Chapter', title: 'From Yorker to The Ananya Subramanian Show', text: 'A cricket-focused platform evolved into a personal brand built around meaningful sporting conversations.' },
+  { label: '2026', title: 'Approximately 50 Interviews', text: 'A year of building connections, discovering stories and establishing my voice as a sports interviewer.' },
+  { label: '2027 · The Next Chapter', title: 'Beyond Boundaries', text: 'Expanding across sports, establishing a signature virtual studio and bringing more athletes’ stories to a global audience.', future: true },
 ];
 export const studio = {
   public: false,
