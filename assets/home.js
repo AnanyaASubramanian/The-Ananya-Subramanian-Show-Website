@@ -2,7 +2,6 @@ import { $, LINKS, loadEpisodes } from './site.js';
 import { presenterBio, showreelUrl, mediaKitUrl, studioIsPublic, studio, upcomingInterviews } from './editorial.js';
 import { esc, tileHTML, videoEmbed } from './episodes.js';
 
-const milestone = $('[data-milestone]');
 const studioPreview = $('[data-studio-preview]');
 if (studioPreview && studioIsPublic) {
   studioPreview.querySelector('img').src = studio.photo;
@@ -55,7 +54,7 @@ if (platforms) {
 
 const latest = $('[data-latest]');
 
-if (latest || milestone) {
+if (latest) {
   loadEpisodes().then(({ episodes, sample }) => {
     if (sample || !episodes.length) {
       const status = $('[data-home-status]');
@@ -66,14 +65,7 @@ if (latest || milestone) {
       return;
     }
 
-    if (milestone) {
-      const count = new Set(episodes.map((ep) => ep.interviewId)).size;
-      milestone.querySelector('h2').textContent = `${count.toLocaleString('en-US')} ${count === 1 ? 'Interview' : 'Interviews'}. Countless Stories.`;
-      milestone.hidden = false;
-    }
-    if (latest) {
-      latest.querySelector('.tiles').innerHTML = episodes.slice(0, 4).map((ep) => tileHTML(ep)).join('');
-      latest.hidden = false;
-    }
+    latest.querySelector('.tiles').innerHTML = episodes.slice(0, 4).map((ep) => tileHTML(ep)).join('');
+    latest.hidden = false;
   });
 }
