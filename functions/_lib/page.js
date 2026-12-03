@@ -10,7 +10,7 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;7
 export function renderPage({
   title, description, path, page = '', body,
   image = '', imageAlt = '', squareImage = false, ogType = 'website',
-  status = 200, cache = `public, max-age=${TTL}`, jsonLd = null, scripts = [], noindex = false,
+  status = 200, cache = `public, max-age=${TTL}`, jsonLd = null, scripts = [], noindex = false, industryAvailable,
 }) {
   const url = SITE_URL + path;
   const img = image ? (/^https?:/i.test(image) ? image : SITE_URL + image) : DEFAULT_IMAGE;
@@ -54,7 +54,7 @@ export function renderPage({
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="header" id="site-header" data-page="${esc(page)}">${headerHTML(page, path)}</header>
+  <header class="header" id="site-header" data-page="${esc(page)}">${headerHTML(page, path, industryAvailable)}</header>
 ${body}
 ${footerHTML()}
 ${playerHTML()}

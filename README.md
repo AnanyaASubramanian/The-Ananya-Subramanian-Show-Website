@@ -17,6 +17,7 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 | `/work-with-me` | `work-with-me.html` |
 | `/be-a-guest` | `be-a-guest.html` |
 | `/the-studio` | `functions/the-studio.js`, an unlisted, noindex page until enabled |
+| `/privacy` | `functions/privacy.js` |
 | `/feed`, `/sitemap.xml` | `functions/feed.js`, `functions/sitemap.xml.js` |
 
 `/guests` and `/episodes` redirect to `/interviews`. Numbered episode links redirect to the matching interview. `functions/_lib/legacy-slugs.js` ties the old URLs to RSS GUIDs so episode renumbering cannot misdirect those links. Existing filter links such as `/guests#cricket&q=karachi` continue through the directory redirect.
@@ -27,22 +28,21 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 2. Check the new interview in the library. The existing rules in `FILTER` in `assets/site.js` filter out non-interview episodes and support explicit inclusion, exclusion and sport overrides. Guest name overrides are in the same file. Review the displayed episode numbers before editing those number-based settings.
 3. To add a professional display title, standalone guest photo, summary, biography or topics, add an entry to `interviewDetails` in `assets/editorial.js`, keyed by RSS GUID (preferred for new entries) or by the slug from the interview URL. Use `photo` and `photoAlt` together. Set `cover` to use a smaller WebP copy of the RSS artwork for display. Supply `quotes` only for verified interview excerpts and `clips` as a list of official YouTube URLs.
 4. For a full video embed, put its official YouTube URL in `videoUrl` on that same entry or include it in the RSS show notes. `interviewVideos` contains video IDs already matched to RSS GUIDs. When no episode video is available, the page still offers the original audio and a channel link.
-5. Edit `featuredSlugs` in `assets/editorial.js` to change the curated interviews and their order. The same selection is used on Home, Interviews, Meet Ananya, The Show and Be a Guest.
 
 `assets/episodes.js` handles RSS parsing, shared card markup, sport detection and slugs. The first interview with a guest normally uses their short name slug. Returning guests receive an additional suffix. Only sports with published interviews appear as public filters. For a sport the keyword rules miss, use the existing sport override with the display name, including `Other Sports` if appropriate.
 
 ## Update the brand and contact details
 
 - `assets/editorial.js` holds the presenter biography and optional showreel, media kit, privacy policy and studio content.
-- Set `showreelUrl` to the official YouTube URL to show it on Home and Meet Ananya. Set `mediaKitUrl` to a public PDF URL to enable its download on the media kit. Set `privacyPolicyUrl` if a policy is published.
+- Set `showreelUrl` to the official YouTube URL to show it on Home and Meet Ananya. Set `mediaKitUrl` to a public PDF URL to enable its download on the media kit.
 - Add a genuine studio photo and alt text, recording setup details, and optional equipment, workflow, philosophy and behind-the-scenes video before setting `studio.public` to `true`. That setting enables navigation and sitemap inclusion. The studio URL is accessible by direct link while unlisted.
-- `assets/site.js` holds the email address, channel links, RSS URL, shared navigation, footer, audio player and newsletter integration. If the public email changes, also update the static fallback addresses in `about.html`, `be-a-guest.html` and `work-with-me.html`.
+- `assets/site.js` holds the email address, channel links, RSS URL, shared navigation, footer, and audio player. If the public email changes, also update the static fallback addresses in `about.html`, `be-a-guest.html` and `work-with-me.html`.
 - Guest and partnership forms prepare a prefilled email draft using the existing contact address. The visitor sends it in their own email client. The site does not receive or store submissions and cannot confirm delivery. Each form also provides the direct address.
 - `assets/site.css` holds the palette, typography, responsive layouts and component styles.
 
 ## Preview and verify
 
-Run `npx wrangler pages dev .` for local preview with dynamic routes. Set `FEED_URL` in the Pages environment only if it differs from the default in `assets/site.js`. A plain static server cannot serve the server-rendered interview routes. There are no repository lint, test or build scripts. Wrangler compiles the Pages Functions in preview. Run `git diff --check` and `node --check` on the JavaScript files for basic verification.
+Run `npx wrangler pages dev .` for local preview with dynamic routes. Set `FEED_URL` in the Pages environment only if it differs from the default in `assets/site.js`. A plain static server cannot serve the server-rendered interview routes. There is no frontend build step. Run `node tests/newsletter.mjs` with Node 24 or newer for the subscription and broadcast regression tests. Wrangler compiles the Pages Functions in preview. Run `git diff --check` and `node --check` on the JavaScript files for basic verification.
 
 Cloudflare Pages currently serves this repository with framework preset **None**, an empty build command and the repository root as the output directory. Pushing to the connected production branch can redeploy the site.
 
@@ -61,7 +61,7 @@ The public overlay in `assets/editorial.js` accepts these optional fields. Omit 
 | `countries` | List of ISO two-letter `{ code, type }` pairs, with types such as sporting representation, nationality, upbringing or birthplace |
 | `topics`, `highlights`, `quotes` | Lists of editorial topics, approved highlights and verified quotations |
 | `clips`, `transcript` | Official YouTube clip URLs and ordered `{ text, seconds? }` transcript rows |
-| `featured`, `collections`, `related` | Optional feature override, verified collection keys, ranked-priority interview slugs |
+| `collections`, `related` | Verified collection keys and ranked-priority interview slugs |
 | `publicationStatus`, `seo` | Visibility override and optional `{ title, description, image }` metadata |
 
 The All Interviews archive renders every published interview newest first, including interviews with incomplete metadata. The Interviews navigation link opens the archive and its submenu links to the eight profession pages. The archive and profession pages share one server-rendered template.
@@ -70,7 +70,7 @@ Set `sports` to the verified sports covered by an interview. The archive cards d
 
 Category routes use the same feed and route dispatcher as interview articles. Existing episode slugs take precedence, and a conflicting category is omitted from homepage links and the sitemap. Empty categories return 404. Recognized legacy `collection` links and profession queries redirect to the best matching category, and retired filters without a match redirect to All Interviews.
 
-Add verified professions as a `roles` array when updating a profile in `assets/guest-profiles.js`. The profile key is the RSS GUID, and optional display-name corrections leave existing episode URLs intact. The eight public collections derive from these professions and verified editorial tags. Use `collectionTags` for documented leadership such as team captaincy or Behind the Game episodes credited to organizations. Empty collections stay hidden. Previews prefer approved portraits and use episode-specific artwork when a standalone portrait is unavailable. See the [guest classification audit](GUEST-CLASSIFICATION-AUDIT.md) for the evidence and open reviews for each interview. Documented country and sporting affiliations appear within the relevant interview's guest profile.
+Add verified professions as a `roles` array when updating a profile in `assets/guest-profiles.js`. The profile key is the RSS GUID, and optional display-name corrections leave existing episode URLs intact. The eight public collections derive from these professions and verified editorial tags. Use `collectionTags` for documented leadership such as team captaincy. Sports Industry Professionals requires a verified specialist role in the guest profile. Its homepage card, navigation link and sitemap entry appear only when it has a published interview. The previous category URL redirects to its replacement when populated and to All Interviews otherwise. See the [guest classification audit](GUEST-CLASSIFICATION-AUDIT.md) for the evidence and open reviews for each interview. Documented country and sporting affiliations appear within the relevant interview's guest profile.
 
 All files under `assets/` are public, and `/feed` continues to pass through the public upstream feed unchanged. A visibility override only controls display inside the site's archive. Keep drafts, private contacts, precise residences, unpublished notes and unapproved guests out of both public sources. Add upcoming dates only after public approval. Add audience metrics with a source and an as-of date. The site hides empty display sections.
 
@@ -92,13 +92,13 @@ ORDER BY views DESC
 
 The current Pages project has server-side functions for public rendering. The repository has no private database binding, verified admin identity configuration or outbound notification transport. Guest and partnership inquiries therefore use the clearly labeled email-draft workflow and display the public contact address. The web app stores no inquiry content and cannot confirm delivery.
 
-Keep the public Pages project and RSS publishing workflow. Add a private database only after choosing the account and retention policy. Cloudflare D1 is a candidate for relational storage. Consider R2 for binary covers with separate private staging and public copies. A verified identity provider such as Cloudflare Access should protect both `/admin/*` and `/api/admin/*` on every hostname, including preview and the default Pages domain. Validate issuer, audience, signature and expiry at the application boundary and check editor privileges on every read and write. Fail closed when any binding or authentication setting is missing. Use `Cache-Control: private, no-store` for previews and admin responses and protect state-changing requests against CSRF.
+Keep the public Pages project and RSS publishing workflow. The newsletter uses its own optional database. Choose an account and retention policy before adding private dashboard storage. Cloudflare D1 is a candidate for relational storage. Consider R2 for binary covers with separate private staging and public copies. A verified identity provider such as Cloudflare Access should protect both `/admin/*` and `/api/admin/*` on every hostname, including preview and the default Pages domain. Validate issuer, audience, signature and expiry at the application boundary and check editor privileges on every read and write. Fail closed when any binding or authentication setting is missing. Use `Cache-Control: private, no-store` for previews and admin responses and protect state-changing requests against CSRF.
 
 | Private data | Suggested record and access boundary |
 | --- | --- |
 | Interviews and covers | Stable ID, optional RSS GUID, reserved slug, status, revision, editorial fields and an asset reference. Validate files, stage uploads privately, and copy approved assets to public storage at publish time. |
 | Guests and reference data | Guest profile, roles, teams, sports and typed country associations with supporting references. Keep contact details in an admin-only record. |
-| Editorial settings | Featured ordering, homepage section switches, approved dates, media kit figures and brand configuration. Publish a validated allowlist of fields. |
+| Editorial settings | Homepage section switches, approved dates, media kit figures and brand configuration. Publish a validated allowlist of fields. |
 | Relationships | Guest and partnership records with contact, owner, status history, next action and internal notes. Store recording dates and scheduling details privately. |
 | Inquiries and notifications | Submission, idempotency key, retention timestamp, status and an outbox record. Commit both records together and retry notifications independently. |
 
@@ -121,3 +121,107 @@ The repository audit found a buildless HTML/CSS/JavaScript site, Cloudflare Page
 | D | Print-ready media kit in `functions/media-kit.js`, partnership page in `work-with-me.html`, and expanded guest categories in `be-a-guest.html` and `assets/inquiry.js`. | Chrome generated a PDF and confirmed print controls and chrome were suppressed in print. Inquiries still go through the visitor's email client. Audience statistics, a downloadable PDF and delivery infrastructure require approved inputs. |
 | E | Private administration, inquiry and relationship management design in this README. | Dashboard implementation, role verification, storage and end-to-end notification delivery remain pending. No admin route is exposed. Next phase is to select and configure the private bindings in a preview environment, then implement and verify the protected workflow. |
 | F | Responsive styles, focus and print presentation in `assets/site.css`, navigation in `assets/site.js`, optional analytics in `assets/analytics.js`, `functions/analytics.js`, `functions/_lib/analytics.js` and `functions/_middleware.js`, and new sitemap entries in `functions/sitemap.xml.js`. | Wrangler compiled locally. Route smoke tests, syntax checks and `git diff --check` passed. Chrome checked six routes at 320, 390, 768, 1120 and 1440 pixels, with no horizontal overflow. Also checked Escape navigation, accessible filter names and video activation. Analytics remained inactive without a binding. A mocked binding verified event allowlists and privacy signaling. Final warm local fixture runs observed roughly 2–8 ms successful document TTFB and 13–39 ms browser load events. These are loopback smoke timings. A full WCAG audit, production performance measurements and a live analytics test remain open. |
+
+
+## New interview email subscriptions
+
+Cloudflare Pages already redirects `ananyasubramanian.com`, `theananyasubramanianshow.com`, and their `www` aliases to `theananyashow.com`. Keep all custom domains attached to the same Pages project. Use the canonical origin and the existing Resend segment in the production environment so every visitor subscribes to one list.
+
+The homepage form stays hidden until its backend and live sender pass the launch check. Publishing remains RSS-driven. An authenticated poll uses the existing Pages `FEED_URL` binding and the same interview selection and publication rules as the website. The optional Cloudflare Cron Worker checks every 15 minutes, or the GitHub Actions alternative checks hourly. Neither pushing nor redeploying constitutes a new episode. Two separate switches control signup and automatic marketing broadcasts. When both `NEWSLETTER_ENABLED` and `NEWSLETTER_BROADCASTS_ENABLED` are false or unset, every newsletter endpoint returns 404, including administrator tests, confirmation links, webhooks, and scheduled quota checks. Pages keeps the existing variables and database bindings, and the homepage offers platform follow links while email signup is hidden. Use an isolated preview environment with `NEWSLETTER_ENABLED=true`, `NEWSLETTER_TEST_MODE=true`, and broadcasts false for future operator-only testing. Test mode still prevents public signup and polling.
+
+### 1. Configure Cloudflare Pages and the verified sender
+
+1. In **Workers & Pages → D1**, create a database on the appropriate free plan. For a new database, run both migrations in order. For an existing newsletter database, apply only unapplied migrations. Use Wrangler with the real database name.
+
+   ```sh
+   npx wrangler d1 execute YOUR_NEWSLETTER_DATABASE --remote --file migrations/0001_newsletter.sql
+   npx wrangler d1 execute YOUR_NEWSLETTER_DATABASE --remote --file migrations/0002_newsletter_quota_alerts.sql
+   ```
+
+2. In the Pages project's **Settings → Bindings**, add the database as `NEWSLETTER_DB` in the intended environment. Create a Turnstile widget for `theananyashow.com`. Preview and production should use separate storage, credentials and widgets. The production binding uses the existing Resend segment ID.
+3. In **Settings → Variables and Secrets**, add the following values. Choose **Encrypt** for the API key, webhook and Turnstile secrets, rate-limit secret, and both authentication tokens. The designated private inboxes and mailing address can also be encrypted.
+
+   | Name | Production value or purpose |
+   | --- | --- |
+   | `FEED_URL` | Keep the RSS URL already configured in Pages |
+   | `RESEND_API_KEY` | Your existing Resend key. It needs full access for contacts, account usage and Broadcasts. |
+   | `RESEND_SEGMENT_ID` | Your existing newsletter segment ID |
+   | `RESEND_FROM_EMAIL` | `episodes@updates.theananyashow.com` |
+   | `RESEND_FROM_NAME` | `The Ananya Subramanian Show` |
+   | `NEWSLETTER_ORIGIN` | `https://theananyashow.com` without a trailing slash |
+   | `NEWSLETTER_ADDRESS` | Your valid mailing address, displayed in broadcasts |
+   | `NEWSLETTER_TEST_EMAIL` | Administrator's test inbox |
+   | `NEWSLETTER_ALERT_EMAIL` | Private recipient for usage alerts. This can be the same inbox. |
+   | `NEWSLETTER_WEBHOOK_SECRET` | Signing secret from Resend |
+   | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The widget's site key and server-side secret |
+   | `NEWSLETTER_RATE_SECRET` | Random server secret of at least 32 characters |
+   | `NEWSLETTER_ADMIN_TOKEN`, `NEWSLETTER_SCHEDULER_TOKEN` | Two different random server secrets of at least 32 characters. Use hex for the scheduler token. |
+   | `NEWSLETTER_TEST_MODE` | `true` for local or isolated validation; `false` for production signup |
+   | `NEWSLETTER_ENABLED` | Start with `false`. Enable only after the launch check. |
+   | `NEWSLETTER_BROADCASTS_ENABLED` | Start with `false`. Change to `true` only when you want automatic sends. |
+
+4. Keep the existing verified Resend domain `updates.theananyashow.com`. Confirm its SPF/DKIM records and align DMARC with your DNS policy. Leave transactional overages and any paid upgrades disabled. Register `https://theananyashow.com/api/newsletter/webhook` for contact updates/deletions and available email delivery, failed, bounced and complained events. The handler validates the signature, records delivery outcomes, and applies unsubscribe and suppression changes. Disable click tracking on confirmation emails so confirmation tokens go directly to the site.
+
+Sources: [Cloudflare Pages bindings and encrypted secrets](https://developers.cloudflare.com/pages/functions/bindings/), [D1 local development](https://developers.cloudflare.com/d1/best-practices/local-development/), [Turnstile server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction), [Resend webhooks](https://resend.com/features/webhooks), and [Resend pricing](https://resend.com/pricing).
+
+### 2. Test locally, then deploy with sending disabled
+
+1. In Cursor's terminal, run `node tests/newsletter.mjs` with Node 24 or newer. It uses a local SQLite database and mock Resend and Turnstile responses. It tests domain redirects, opt-in and unsubscribe, duplicate submissions and sends, the historical baseline, quota pauses, and one-time threshold alerts.
+2. Copy `.dev.vars.example` to `.dev.vars`. Both Pages secret file families are ignored by Git. Use `NEWSLETTER_ORIGIN=http://localhost:8788`, `NEWSLETTER_ENABLED=true`, and `NEWSLETTER_TEST_MODE=true` for local admin testing. The public form and scheduler stay disabled in that mode. If you make real API calls from local development, use only a test-only segment and inbox. An external webhook cannot reach localhost.
+3. For local D1, use a temporary `wrangler.local.jsonc` (keep it outside the production configuration). Its minimum shape is:
+
+   ```jsonc
+   {
+     "name": "show-newsletter-local",
+     "pages_build_output_dir": ".",
+     "compatibility_date": "2026-12-02",
+     "d1_databases": [{
+       "binding": "NEWSLETTER_DB",
+       "database_name": "show-newsletter-local",
+       "database_id": "00000000-0000-0000-0000-000000000001"
+     }]
+   }
+   ```
+
+   Apply the migrations to the local SQLite-backed D1 instance and open Pages:
+
+   ```sh
+   npx wrangler d1 execute show-newsletter-local --local --config wrangler.local.jsonc --file migrations/0001_newsletter.sql
+   npx wrangler d1 execute show-newsletter-local --local --config wrangler.local.jsonc --file migrations/0002_newsletter_quota_alerts.sql
+   npx wrangler pages dev . --d1 NEWSLETTER_DB=00000000-0000-0000-0000-000000000001 --port 8788
+   ```
+
+4. When you choose to deploy, use the existing Cloudflare Pages Git deployment from a clean checkout. Keep both production enable flags false and leave local secrets uncommitted. Deploy the preview with its own HTTPS origin, D1, widget and test segment to exercise live provider callbacks. See [Cloudflare Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/).
+
+### 3. Verify the sender and enable signup
+
+- On the deployed environment, open `/api/newsletter/admin`. The administrator username is `newsletter` and the password is `NEWSLETTER_ADMIN_TOKEN`. The same secret can be sent to the API as a Bearer token. The dashboard exposes counts and status only after authentication and does not list subscriber addresses.
+- Open an email preview using `?preview=uzma-iftikhar` on the admin endpoint. Request `{"action":"test","slug":"uzma-iftikhar"}` via authenticated JSON POST or the dashboard. The branded test email uses the transactional API and can only go to `NEWSLETTER_TEST_EMAIL`. It cannot send a marketing broadcast.
+- Request `{"action":"pilot"}` to test a real confirmation for that same inbox before public signup opens. Click the link and confirm. Use a test-only segment to verify an actual Resend Broadcast unsubscribe link. For the production launch check, opt the confirmed production pilot out in Resend and wait for the signed webhook to record the change. Never use a shared production audience for a test Broadcast. Submit `{"action":"verify","optInAndUnsubscribeTested":true}` against the target environment. This requires a delivered test email and a confirmed, then unsubscribed pilot.
+- Submit `{"action":"baseline"}` to the production admin endpoint. It records all currently published interview IDs without sending email. Do this before public signup and before enabling production broadcasts. Repeating it does not reset the cutoff or ledger. Set `NEWSLETTER_TEST_MODE=false` and `NEWSLETTER_ENABLED=true` when ready to show the form. Leave `NEWSLETTER_BROADCASTS_ENABLED=false` if you are only collecting confirmed signups.
+
+### 4. Enable automatic broadcasts and monitor quotas
+
+1. Before enabling production broadcasts, ensure the existing segment has no active contacts outside the site's confirmed consent records. If it already has contacts, reconcile consent from verified double-opt-in records before sending. The poller checks that the active Resend segment and confirmed D1 records match and pauses when they differ. Unsubscribed pilot records are fine.
+2. Choose one scheduler. The Cloudflare Cron Worker below keeps scheduling in Cloudflare. Alternatively, set the matching `NEWSLETTER_SCHEDULER_TOKEN` in GitHub Actions secrets and set the GitHub Actions variable `NEWSLETTER_SCHEDULER_ENABLED=true` for the existing default-branch workflow. An existing publish automation can also make the same authenticated POST once the RSS item appears.
+3. After the live sender, opt-in and unsubscribe checks succeed and you approve sending, explicitly set `NEWSLETTER_BROADCASTS_ENABLED=true`. Run an authenticated poll once before publishing another interview. The first enabled poll records a permanent broadcast cutoff and sends nothing. Then publish in the existing podcast workflow. Only published entries with a stable RSS GUID and a date after the first enabled poll are eligible. The existing episode artwork and metadata populate a Resend marketing broadcast. Keep GUIDs stable. Edits, artwork changes, redeploys and repeated polls preserve the existing notification record. If there are no active recipients when an episode is first processed, the record is skipped. No episodes already in the baseline are sent.
+4. The authenticated poll also reads Resend's account limits and counts the existing segment's unique contacts, including opted-out contacts that remain in the segment. It records each crossing of **500, 800, 900, 950 and 1,000** and emails the designated private inbox once per threshold. The private dashboard shows account usage, active segment contacts and alert status. Alerts can run while broadcasts are paused and wait for quota capacity if delivery is throttled. Signup temporarily pauses when the relevant quota is exhausted. The integration never changes the plan or billing settings.
+
+RSS and cron are both periodic. The shared RSS response is cached for up to 15 minutes. Delays on the podcast platform, cache expiry, and scheduler timing affect when an interview is picked up.
+
+#### Optional Cloudflare Cron Worker
+
+Cloudflare Pages Functions handle the public site and subscriber database. For Cloudflare-native scheduling, the separate Worker in `workers/newsletter-scheduler/` calls `POST https://theananyashow.com/api/newsletter/poll` every 15 minutes. It uses one Cron Trigger and one outbound request per run, within the documented Workers Free limits. It has no public route, no D1 binding and no Resend credentials. Pages retains all subscriber state and email keys. See [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/), [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/), and [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
+
+1. Keep the Pages broadcasts flag false. Set `NEWSLETTER_SCHEDULER_TOKEN` in Pages as an encrypted secret using a random hex value of at least 32 characters. Use that same value for the Worker. Review the supplied Wrangler config and choose a different Worker name if that name is already in use.
+2. When you are ready to provision the scheduler, set its secret and deploy **only the scheduler** using Wrangler. This step is manual. Put only `NEWSLETTER_SCHEDULER_TOKEN` in an ignored `.dev.vars.scheduler` file and upload it as an encrypted Worker secret alongside the Worker code.
+
+   ```sh
+   npx wrangler deploy --config workers/newsletter-scheduler/wrangler.jsonc --secrets-file .dev.vars.scheduler
+   ```
+
+3. Confirm a successful scheduled run in the Worker dashboard. With signup enabled and broadcasts paused, the poll can refresh usage and send private threshold alerts. When both Pages flags are false, it is blocked. Leave the GitHub Actions scheduler token unset if you use the Worker. For a local check that never contacts the live site, run `node tests/newsletter.mjs`.
+
+See [Resend account usage](https://resend.com/changelog/account-usage-api), [segment contacts](https://resend.com/docs/api-reference/segments/list-segment-contacts), [usage limits](https://resend.com/docs/api-reference/rate-limit), and [Broadcast creation](https://resend.com/docs/api-reference/broadcasts/create-broadcast).
+
+The service records the provider draft ID before sending. An ambiguous send or alert is flagged for review and is never resent automatically. For broadcast recovery, use **Check provider status** and the Resend dashboard. A safely failed draft can be queued again. Keep the D1 database and GUID ledger across deployments. Rate-limit keys are short-lived hashes. Subscriber records are limited to the address, status, consent timestamps and temporary confirmation state. Use the public privacy contact for data requests, and keep private email addresses out of shared logs and issue reports.

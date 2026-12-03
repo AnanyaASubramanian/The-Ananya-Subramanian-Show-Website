@@ -1,0 +1,25 @@
+name: Poll for new interviews
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions: {}
+concurrency:
+  group: newsletter-poll
+  cancel-in-progress: false
+jobs:
+  poll:
+    if: ${{ vars.NEWSLETTER_SCHEDULER_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check the published interview feed
+        env:
+          NEWSLETTER_SCHEDULER_TOKEN: ${{ secrets.NEWSLETTER_SCHEDULER_TOKEN }}
+        run: |
+          if [ -z "$NEWSLETTER_SCHEDULER_TOKEN" ]; then
+            exit 0
+          fi
+          printf 'header = "Authorization: Bearer %s"\n' "$NEWSLETTER_SCHEDULER_TOKEN" |
+            curl --config - --fail --silent --show-error --max-time 150 --output /dev/null \
+              --request POST 'https://theananyashow.com/api/newsletter/poll'

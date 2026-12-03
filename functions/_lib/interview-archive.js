@@ -5,7 +5,7 @@ import { renderPage } from './page.js';
 
 const description = 'Explore every published conversation with athletes, coaches, presenters, creators and the people shaping sport.';
 
-export function renderInterviewArchive(interviews, category) {
+export function renderInterviewArchive(interviews, { category, industryAvailable } = {}) {
   const heading = category?.slug === 'athletes' ? 'Athlete Interviews' : category?.title || 'All Interviews';
   const path = category ? categoryPath(category.slug) : '/interviews';
   const artwork = category ? interviews[0] : null;
@@ -23,6 +23,7 @@ export function renderInterviewArchive(interviews, category) {
     description: category?.description || description,
     path,
     page: category ? 'interview-category' : 'guests',
+    industryAvailable,
     image: artwork ? artwork.details.photo || artwork.details.cover || artwork.image : '',
     imageAlt: artwork?.details.photoAlt || artwork?.alt,
     squareImage: Boolean(artwork),

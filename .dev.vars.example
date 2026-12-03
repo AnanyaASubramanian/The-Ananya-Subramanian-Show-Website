@@ -1,0 +1,19 @@
+RESEND_API_KEY=re_replace_with_full_access_key
+RESEND_SEGMENT_ID=replace_with_segment_id
+RESEND_FROM_EMAIL=episodes@updates.example.com
+RESEND_FROM_NAME="Your public sender name"
+
+NEWSLETTER_ORIGIN=http://localhost:8788
+NEWSLETTER_ADDRESS="Replace with a valid mailing address"
+NEWSLETTER_TEST_EMAIL=administrator@example.com
+NEWSLETTER_ALERT_EMAIL=administrator@example.com
+NEWSLETTER_WEBHOOK_SECRET=whsec_replace_with_signing_secret
+NEWSLETTER_RATE_SECRET=replace_with_random_secret_at_least_32_chars
+NEWSLETTER_ADMIN_TOKEN=replace_with_different_random_admin_token
+NEWSLETTER_SCHEDULER_TOKEN=replace_with_different_random_scheduler_token
+TURNSTILE_SITE_KEY=replace_with_hostname_restricted_site_key
+TURNSTILE_SECRET_KEY=replace_with_private_turnstile_key
+
+NEWSLETTER_TEST_MODE=true
+NEWSLETTER_ENABLED=false
+NEWSLETTER_BROADCASTS_ENABLED=false

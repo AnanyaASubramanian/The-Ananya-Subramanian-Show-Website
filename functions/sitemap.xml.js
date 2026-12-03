@@ -6,7 +6,7 @@ import { SITE_URL } from '../assets/site.js';
 import { categoryPath, editorialCollections } from '../assets/discovery.js';
 import { episodeUrl } from '../assets/episodes.js';
 
-const STATIC = ['/', '/interviews', '/the-show', '/the-journey', '/media-kit', '/about', '/be-a-guest', '/work-with-me', ...(studioIsPublic ? ['/the-studio'] : [])];
+const STATIC = ['/', '/interviews', '/the-show', '/the-journey', '/media-kit', '/privacy', '/about', '/be-a-guest', '/work-with-me', ...(studioIsPublic ? ['/the-studio'] : [])];
 const x = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
 export async function onRequestGet({ env }) {

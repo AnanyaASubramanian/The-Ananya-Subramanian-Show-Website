@@ -13,7 +13,6 @@ export const legacyCollections = {
   'champions-and-captains': 'Champions & Captains',
   'rising-stars': 'Rising Stars',
   'women-in-sport': 'Women in Sport',
-  'behind-the-game': 'Behind the Game',
   'international-athletes': 'International Athletes',
   'leadership-and-resilience': 'Leadership & Resilience',
   'career-journeys': 'Career Journeys',
@@ -26,7 +25,6 @@ export const journey = [
   { label: 'The show evolves', title: 'The Ananya Subramanian Show', text: 'Those interviews became a platform for long-form conversations about the experiences that shape people in sport.' },
   { label: '2027 goal', title: 'Multi-sport expansion', text: 'Bring the same long-form interviewing approach to more sports and connect with guests across borders.' },
 ];
-export const privacyPolicyUrl = '';
 export const studio = {
   public: false,
   photo: '',
@@ -41,7 +39,6 @@ export const studioIsPublic = studio.public && Boolean(studio.photo && studio.ph
 
 // Keys are RSS GUIDs or existing interview slugs. This module is public.
 // See README.md for the optional metadata fields.
-export const featuredSlugs = ['uzma-iftikhar', 'rushil-ugarkar', 'kevin-christian'];
 export const interviewDetails = {
   'uzma-iftikhar': {
     cover: '/assets/interview-covers/uzma-iftikhar.webp',
@@ -75,7 +72,6 @@ export const interviewDetails = {
     role: 'Founder, American College Cricket',
     organization: 'American College Cricket',
     countries: [{ code: 'US', type: 'Organization' }],
-    collections: ['behind-the-game'],
     bio: 'Lloyd Jodah founded American College Cricket.',
     summary: 'Building a future for college cricket in the United States.',
   },
@@ -114,7 +110,7 @@ export const interviewDetails = {
   'e68c2246-06dd-4c43-9d7c-c628bc04b3d3': { // Shaheed Keshvani
     role: 'High-performance coach and former Canada cricketer',
     countries: [{ code: 'CA', type: 'Sporting representation' }],
-    collections: ['behind-the-game', 'international-athletes'],
+    collections: ['international-athletes'],
     topics: ['High-performance coaching', 'Strength and conditioning', 'Recovery'],
   },
   '444f3600-aa39-462c-b823-fca32429315c': { // Shubham Ranjane
@@ -126,7 +122,7 @@ export const interviewDetails = {
   '3cb2eaf8-bbd5-41d6-b247-232280b9232b': { // Mohor Chaudhuri
     role: 'Sports presenter',
     organization: 'RevSportz',
-    collections: ['women-in-sport', 'behind-the-game', 'career-journeys'],
+    collections: ['women-in-sport', 'career-journeys'],
     topics: ['Sports broadcasting', 'Confidence on camera'],
   },
   'de3e6fd8-3a43-45f3-bdc0-0b0dca404485': { // Harmeet Singh

@@ -71,20 +71,12 @@ export const FILTER = {
   DEFAULT_SPORT: '',
 };
 
-// NEWSLETTER ("Sign me up" popup + footer link). TODO: paste the form-action
-// URL from your email service. While it's empty, the popup and link stay hidden.
-export const NEWSLETTER = {
-  FORM_URL: '',
-  EMAIL_FIELD: 'email',   // Mailchimp uses 'EMAIL'
-  DELAY_SECONDS: 20,      // the popup opens by itself once per visitor (again after 30 days)
-};
-
 /* ========================================================================== */
 
 // Everything interviewsOnly() needs, in the browser and in the Functions.
 export const EPISODE_SETTINGS = { ...FILTER, GUEST_NAME_OVERRIDES, NOT_GUEST_NAMES, SHOW_NAME };
 
-import { privacyPolicyUrl, studioIsPublic } from './editorial.js';
+import { studioIsPublic } from './editorial.js';
 import { parseFeed, interviewsOnly, esc, join, epLabel, LOGO } from './episodes.js';
 
 const showQ = encodeURIComponent(SHOW_NAME);
@@ -110,16 +102,17 @@ export const ICON = {
   arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
 };
 
-export const LISTEN_LINKS = [
-  ['YouTube', LINKS.youtube, `Watch ${SHOW_NAME} on YouTube`],
-  ['Instagram', LINKS.instagram, `Follow ${SHOW_NAME} on Instagram`],
-  ['Spotify', LINKS.spotify, `Listen to ${SHOW_NAME} on Spotify`],
-  ['Apple Podcasts', LINKS.apple, `Listen to ${SHOW_NAME} on Apple Podcasts`],
-  ['RSS', LINKS.rss, `${SHOW_NAME} RSS feed`],
+const FOOTER_LINKS = [
+  ['YouTube', LINKS.youtube, '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/>'],
+  ['Instagram', LINKS.instagram, '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>'],
+  ['Spotify', LINKS.spotify, '<circle cx="12" cy="12" r="9.5"/><path d="M7 9.2c3.5-1 7.2-.6 10.3 1.3m-9.7 2c2.9-.7 6-.4 8.7 1m-8 2.3c2.4-.5 4.8-.3 6.8.9"/>'],
+  ['Apple Podcasts', LINKS.apple, '<path d="M6.7 18.5a8.5 8.5 0 1 1 10.6 0M8 15.5a5.5 5.5 0 1 1 8 0m-5.6 1.3.6 4.1a1 1 0 0 0 2 0l.6-4.1a1.6 1.6 0 0 0-3.2 0Z"/><circle cx="12" cy="11.5" r="1.4" fill="currentColor" stroke="none"/>'],
+  ['LinkedIn', LINKS.linkedin, '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 11v6m4 0v-6m0 2a2.5 2.5 0 0 1 5 0v4"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none"/>'],
+  ['Email', `mailto:${EMAIL}`, '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>'],
 ];
 
 /* ---------- shared markup: header, footer, mini player ---------- */
-import { categoryPath, interviewCategories } from './discovery.js';
+import { categoryPath, hasSportsIndustryCategory, interviewCategories, sportsIndustrySlug } from './discovery.js';
 
 const NAV = [
   ['home', '/', 'Home'],
@@ -131,13 +124,14 @@ const NAV = [
   ['be-a-guest', '/be-a-guest', 'Be a Guest'],
 ];
 
-export function headerHTML(page, path = '') {
+export function headerHTML(page, path = '', industryAvailable) {
   const links = NAV.map(([key, href, label]) => {
     const current = key === page ? ' aria-current="page"' : '';
     if (key !== 'guests') return `<a href="${href}"${current}>${label}</a>`;
 
     const active = ['episode', 'interview-category'].includes(page) ? ' data-active' : '';
-    const destinations = [[href, 'All Interviews'], ...interviewCategories.map(({ slug, title }) => [categoryPath(slug), title])];
+    const categories = interviewCategories.filter(({ slug }) => slug !== sportsIndustrySlug || industryAvailable);
+    const destinations = [[href, 'All Interviews'], ...categories.map(({ slug, title }) => [categoryPath(slug), title])];
     const submenu = destinations.map(([url, title]) => {
       const selected = page === 'interview-category' && url === path ? ' aria-current="page"'
         : page === 'guests' && url === href ? ' data-active' : '';
@@ -150,7 +144,7 @@ export function headerHTML(page, path = '') {
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <ul class="header__submenu" id="interviews-submenu" hidden>${submenu}</ul>
+      <ul class="header__submenu" id="interviews-submenu"${industryAvailable === undefined ? ' data-check-industry' : ''} hidden>${submenu}</ul>
     </div>`;
   }).join('');
   return `
@@ -168,8 +162,13 @@ export function headerHTML(page, path = '') {
 }
 
 export function footerHTML() {
-  const pages = NAV.map(([, href, label]) => `<li><a href="${href}">${label}</a></li>`).join('');
-  const listen = LISTEN_LINKS.map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
+  const links = FOOTER_LINKS.map(([label, href, glyph]) => {
+    const newTab = ['YouTube', 'Instagram', 'Spotify', 'Apple Podcasts'].includes(label);
+    const description = newTab ? `${label} (opens in a new tab)` : label === 'Email' ? `Email ${SHOW_NAME}` : label;
+    return `<li><a class="footer__icon" href="${esc(href)}"${newTab ? ' target="_blank" rel="noopener"' : ''} aria-label="${esc(description)}" title="${esc(label)}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyph}</svg>
+    </a></li>`;
+  }).join('');
   return `
   <footer class="footer" id="footer" aria-labelledby="footer-title">
     <div class="footer__top">
@@ -177,17 +176,15 @@ export function footerHTML() {
         <span class="mark"><img src="/assets/logo-mark.png" alt="" width="40" height="40"></span>
         <div>
           <h2 class="footer__name" id="footer-title">${esc(SHOW_NAME)}</h2>
-          <p class="footer__tagline">${esc(TAGLINE)}</p>
+          <p class="footer__tagline">Stories beyond the scoreboard.</p>
         </div>
       </div>
-      <nav aria-label="Site"><ul class="footer__pages">${pages}</ul></nav>
+      <ul class="footer__links" aria-label="Social platforms and email">${links}</ul>
     </div>
-    <h3 class="footer__title">Listen and follow</h3>
-    <ul class="footer__links">${listen}</ul>
-    <p class="footer__contact"><a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a> · <a href="${esc(LINKS.linkedin)}">LinkedIn</a></p>
-    ${privacyPolicyUrl ? `<p><a href="${esc(privacyPolicyUrl)}">Privacy Policy</a></p>` : ''}
-    ${NEWSLETTER.FORM_URL ? '<button class="footer__email" type="button" data-newsletter>Get every episode by email</button>' : ''}
-    <p class="footer__legal">© ${new Date().getFullYear()} ${esc(SHOW_NAME)} · ${esc(SITE_URL.replace(/^https?:\/\//, ''))}</p>
+    <div class="footer__legal">
+      <small>© ${new Date().getFullYear()} ${esc(SHOW_NAME)}</small>
+      <a href="/privacy">Privacy Policy</a>
+    </div>
   </footer>`;
 }
 
@@ -214,21 +211,7 @@ export function playerHTML() {
   </div>`;
 }
 
-function newsletterHTML() {
-  return `
-  <dialog class="newsletter" id="newsletter" aria-labelledby="newsletter-title">
-    <form class="newsletter__form" id="newsletter-form" method="post" target="_blank">
-      <button class="newsletter__close" type="button" id="newsletter-close" aria-label="Close">${ICON.close}</button>
-      <span class="mark"><img src="/assets/logo-mark.png" alt="${esc(SHOW_NAME)}" width="44" height="44"></span>
-      <h2 class="newsletter__title" id="newsletter-title">Get every episode by email</h2>
-      <p class="newsletter__text">A note when each new guest goes live.</p>
-      <label class="newsletter__label" for="newsletter-email">Email address</label>
-      <input class="newsletter__input" id="newsletter-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
-      <button class="btn btn--accent btn--lg" type="submit">Sign me up</button>
-      <p class="newsletter__thanks" id="newsletter-thanks" role="status" hidden>Thanks! Check your inbox to confirm.</p>
-    </form>
-  </dialog>`;
-}
+
 
 /* ==========================================================================
    Browser only from here on (the Functions import the settings and markup above).
@@ -253,7 +236,6 @@ function mountInterviewMenu(menu) {
   const toggle = $('.header__submenu-toggle', group);
   const submenu = $('#interviews-submenu');
   const desktop = matchMedia('(min-width: 1120px)');
-  const links = $$('a', submenu);
   const storageKey = 'tass-interview-menu';
   let keyboard = false;
   let handoff = null;
@@ -261,6 +243,14 @@ function mountInterviewMenu(menu) {
   const setOpen = (open) => {
     toggle.setAttribute('aria-expanded', String(open));
     submenu.hidden = !open;
+    if (open && submenu.hasAttribute('data-check-industry')) {
+      submenu.removeAttribute('data-check-industry');
+      loadEpisodes().then(({ episodes, sample }) => {
+        if (sample || !hasSportsIndustryCategory(episodes)) return;
+        const category = interviewCategories.find(({ slug }) => slug === sportsIndustrySlug);
+        submenu.insertAdjacentHTML('beforeend', `<li><a href="${categoryPath(category.slug)}">${esc(category.title)}</a></li>`);
+      });
+    }
   };
   const close = () => {
     handoff = null;
@@ -280,7 +270,7 @@ function mountInterviewMenu(menu) {
     setOpen(true);
     keyboard = saved.keyboard;
     if (keyboard) {
-      links.find((link) => link.pathname === saved.path)?.focus({ preventScroll: true });
+      $$('a', submenu).find((link) => link.pathname === saved.path)?.focus({ preventScroll: true });
     } else if (saved.desktop) {
       const target = document.elementFromPoint(saved.x, saved.y);
       if (!group.contains(target)) close();
@@ -323,6 +313,7 @@ function mountInterviewMenu(menu) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const next = event.key === 'ArrowDown';
+      const links = $$('a', submenu);
       const focused = links.indexOf(document.activeElement);
       const index = focused < 0 ? (next ? 0 : links.length - 1)
         : (focused + (next ? 1 : -1) + links.length) % links.length;
@@ -383,7 +374,6 @@ function mountChrome() {
   const footer = $('#site-footer');
   if (footer) footer.outerHTML = footerHTML();
   if (!$('#player')) document.body.insertAdjacentHTML('beforeend', playerHTML());
-  if (NEWSLETTER.FORM_URL && !$('#newsletter')) document.body.insertAdjacentHTML('beforeend', newsletterHTML());
 }
 if (isBrowser) mountChrome();
 
@@ -558,37 +548,7 @@ export function loadEpisodes() {
   return episodesPromise;
 }
 
-/* ---------- newsletter popup ---------- */
-function newsletter() {
-  const dlg = $('#newsletter');
-  if (!NEWSLETTER.FORM_URL || !dlg || typeof dlg.showModal !== 'function') return; // stays hidden until set up
-  const form = $('#newsletter-form');
-  const KEY = 'tass-newsletter';
-  const store = {
-    get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
-  };
-  form.action = NEWSLETTER.FORM_URL;
-  $('#newsletter-email').name = NEWSLETTER.EMAIL_FIELD;
-  const open = () => { if (!dlg.open) { $('#newsletter-thanks').hidden = true; dlg.showModal(); } };
-  $$('[data-newsletter]').forEach((b) => { b.hidden = false; b.addEventListener('click', open); });
-  $('#newsletter-close').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // click on the backdrop
-  dlg.addEventListener('close', () => store.set(KEY, String(Date.now())));
-  form.addEventListener('submit', () => {
-    store.set(`${KEY}-done`, '1');
-    $('#newsletter-thanks').hidden = false;
-    setTimeout(() => dlg.close(), 2500);
-  });
-  const last = Number(store.get(KEY)) || 0;
-  if (!store.get(`${KEY}-done`) && Date.now() - last > 30 * 864e5) {
-    setTimeout(() => { if (!document.querySelector('dialog[open]')) open(); }, NEWSLETTER.DELAY_SECONDS * 1000);
-  }
-}
-
-/* ---------- start-up ---------- */
 if (isBrowser) {
-  newsletter();
 
   // Links written into a page's HTML take their address from the settings above.
   $$('[data-link]').forEach((a) => { const href = LINKS[a.dataset.link]; if (href) a.href = href; });

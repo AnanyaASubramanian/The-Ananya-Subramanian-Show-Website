@@ -1,10 +1,8 @@
-import { $, LINKS, loadEpisodes, player } from './site.js';
+import { $, LINKS, loadEpisodes } from './site.js';
 import { presenterBio, showreelUrl, mediaKitUrl, studioIsPublic, studio, upcomingInterviews } from './editorial.js';
 import { esc, tileHTML, videoEmbed } from './episodes.js';
 
-import { featuredInterviews, interviewStats } from './discovery.js';
-
-const stats = $('[data-statistics]');
+const milestone = $('[data-milestone]');
 const studioPreview = $('[data-studio-preview]');
 if (studioPreview && studioIsPublic) {
   studioPreview.querySelector('img').src = studio.photo;
@@ -40,40 +38,42 @@ if (kit && mediaKitUrl) {
 
 const platforms = $('[data-platforms]');
 if (platforms) {
-  platforms.innerHTML = [['YouTube', LINKS.youtube], ['Spotify', LINKS.spotify], ['Apple Podcasts', LINKS.apple]]
-    .map(([name, url]) => `<li><a class="btn btn--outline" href="${esc(url)}">${name}</a></li>`).join('');
+  const showIcons = platforms.hasAttribute('data-platform-icons');
+  const links = [['YouTube', LINKS.youtube,
+    '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/>']];
+  if (showIcons) links.push(['Instagram', LINKS.instagram,
+    '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>']);
+  links.push(['Spotify', LINKS.spotify,
+    '<circle cx="12" cy="12" r="9.5"/><path d="M7 9.2c3.5-1 7.2-.6 10.3 1.3m-9.7 2c2.9-.7 6-.4 8.7 1m-8 2.3c2.4-.5 4.8-.3 6.8.9"/>'],
+  ['Apple Podcasts', LINKS.apple,
+    '<path d="M6.7 18.5a8.5 8.5 0 1 1 10.6 0M8 15.5a5.5 5.5 0 1 1 8 0m-5.6 1.3.6 4.1a1 1 0 0 0 2 0l.6-4.1a1.6 1.6 0 0 0-3.2 0Z"/><circle cx="12" cy="11.5" r="1.4" fill="currentColor" stroke="none"/>']);
+  platforms.insertAdjacentHTML('afterbegin', links.map(([name, url, glyph]) => {
+    const icon = showIcons ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyph}</svg>` : '';
+    return `<li><a class="btn ${showIcons ? 'btn--outline-light' : 'btn--outline'}" href="${esc(url)}">${icon}${name}</a></li>`;
+  }).join(''));
 }
 
-const featured = $('[data-featured]');
 const latest = $('[data-latest]');
 
-if (featured || latest || stats) {
+if (latest || milestone) {
   loadEpisodes().then(({ episodes, sample }) => {
     if (sample || !episodes.length) {
       const status = $('[data-home-status]');
-      if (status) status.textContent = 'Interviews are temporarily unavailable here. You can still watch the show on YouTube.';
+      if (status) {
+        status.textContent = 'Interviews are temporarily unavailable here. You can still watch the show on YouTube.';
+        status.hidden = false;
+      }
       return;
     }
 
-    if (stats) {
-      stats.innerHTML = interviewStats(episodes).map(({ value, label }) => `<li><strong>${value}</strong><span>${esc(label)}</span></li>`).join('');
-      stats.parentElement.hidden = false;
-    }
-    if (featured) {
-      const picks = featuredInterviews(episodes);
-      if (picks.length) {
-        featured.querySelector('.tiles').innerHTML = picks.map((ep) => tileHTML(ep, { featured: true })).join('');
-        featured.hidden = false;
-      }
+    if (milestone) {
+      const count = new Set(episodes.map((ep) => ep.interviewId)).size;
+      milestone.querySelector('h2').textContent = `${count.toLocaleString('en-US')} ${count === 1 ? 'Interview' : 'Interviews'}. Countless Stories.`;
+      milestone.hidden = false;
     }
     if (latest) {
       latest.querySelector('.tiles').innerHTML = episodes.slice(0, 4).map((ep) => tileHTML(ep)).join('');
       latest.hidden = false;
-    }
-    const playLatest = $('#play-latest');
-    if (playLatest && episodes[0].audio && player) {
-      playLatest.hidden = false;
-      playLatest.addEventListener('click', () => player.start(episodes[0]));
     }
   });
 }
