@@ -12,7 +12,7 @@ export function onRequestGet() {
     <section class="editorial-section" aria-labelledby="milestones">
       <div class="journey__head">
         <h2 class="h2" id="milestones">The Journey So Far</h2>
-        <p class="journey__subtitle">From a love of sports to a platform for meaningful conversations.</p>
+        <p class="journey__subtitle">From a love of sports to a platform for meaningful interviews.</p>
       </div>
       <ol class="journey__list" role="list">${journey.map(({ label, title, text, future }, i) => `
         <li class="journey__item${future ? ' journey__item--future' : ''}">

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { onRequestGet as archive } from '../functions/interviews/index.js';
 import { onRequestGet as interview } from '../functions/interviews/[slug].js';
 import { getEpisodes } from '../functions/_lib/feed.js';
-import { editorialCollections } from '../assets/discovery.js';
+import { editorialCollections, relatedInterviews } from '../assets/discovery.js';
 import { guestProfiles } from '../assets/guest-profiles.js';
 import { declaredRoles, tileHTML } from '../assets/episodes.js';
 import { searchText } from '../assets/interview-search.js';
@@ -113,10 +113,52 @@ for (const [guid, { sameAs, roles }] of Object.entries(guestProfiles)) {
   if (sameAs) assert.ok(guestProfiles[sameAs]?.roles && !roles, `${guid} must point to a full guest record`);
 }
 
-// Only a real video link makes a card say Watch Interview.
+// Every card says Explore Interview and opens its own page, with or without a video.
 site = await published(entry('video', 'On Video | Asha Verma', 'https://www.youtube.com/watch?v=RFZ9VznT3HQ'), entry('audio', 'On Audio | Maya Stone', 'https://www.youtube.com/@TheAnanyaSubramanianShow'));
-assert.match(tileHTML(site.get('video')), /Watch Interview/);
-assert.match(tileHTML(site.get('audio')), /Explore Interview/);
+for (const ep of site.list) {
+  const card = tileHTML(ep);
+  assert.ok(card.includes(`href="/interviews/${ep.interviewSlug}"`) && card.includes('>Explore Interview<') && !card.includes('Watch Interview'));
+}
+
+// Interview pages show YouTube only with that episode's own video, and it appears once the link is added.
+const mainOf = async (slug) => (await (await interview({ params: { slug }, env: {} })).text()).match(/<article class="ep"[\s\S]*?<\/article>/)[0]
+  .replace(/<div class="prose">[\s\S]*?<\/div>/, '');
+const spotify = 'https://podcasters.spotify.com/pod/show/example/episodes/one';
+assert.match(await mainOf('asha-verma'), /watch\?v=RFZ9VznT3HQ"[^>]*>Watch on YouTube/);
+assert.doesNotMatch(await mainOf('maya-stone'), /youtu/i);
+// Apple Podcasts appears once Apple lists the episode, and an Apple failure only hides the button.
+assert.doesNotMatch(await mainOf('maya-stone'), /Apple Podcasts|Spotify/);
+const feedOnly = globalThis.fetch;
+const apple = (reply) => { globalThis.fetch = async (url) => (String(url).startsWith('https://itunes.apple.com/') ? reply() : feedOnly(url)); };
+apple(() => Response.json({ results: [{ trackId: 1 }, { episodeGuid: 'audio', trackId: 1000123 }] }));
+assert.match(await mainOf('maya-stone'), /id1820471552\?i=1000123"[^>]*>Apple Podcasts</);
+assert.doesNotMatch(await mainOf('asha-verma'), /Apple Podcasts/);
+apple(() => new Response('', { status: 503 }));
+assert.doesNotMatch(await mainOf('maya-stone'), /Apple Podcasts/);
+const maya = (notes) => entry('audio', 'On Audio | Maya Stone', notes).replace('<guid>', `<link>${spotify}</link><guid>`);
+await published(maya('Notes'));
+assert.ok((await mainOf('maya-stone')).includes(`href="${spotify}"`));
+assert.doesNotMatch(await mainOf('maya-stone'), /youtu|open\.spotify\.com\/search|podcast platform/i);
+await published(maya('Now on video: https://youtu.be/RFZ9VznT3HQ'));
+assert.equal((await mainOf('maya-stone')).match(/href="https:\/\/youtu\.be\/RFZ9VznT3HQ"/g).length, 3);
+
+// Related interviews: most shared categories, then newest, one per guest, never unrelated.
+const related = (guid) => relatedInterviews(site.get(guid), site.list).map((ep) => ep.guid);
+const person = (guid, name, roles, ago) => entry(guid, `Headline ${guid} | ${name}`, `Guest roles: ${roles}`, { date: day(-ago) });
+site = await published(person('r-me', 'Asha Verma', 'Athlete, Coach, Founder', 9), person('r-again', 'Asha Verma', 'Athlete, Coach, Founder', 0),
+  person('r-all', 'Maya Stone', 'Athlete, Coach, Founder', 8), person('r-all2', 'Maya Stone', 'Athlete, Coach, Founder', 7),
+  person('r-two', 'Omar Reyes', 'Coach, Founder', 2), person('r-two-new', 'Lena Park', 'Athlete, Coach', 1), person('r-one', 'Zoe Hart', 'Athlete', 0));
+assert.deepEqual(related('r-me'), ['r-all2', 'r-two-new', 'r-two']);
+for (const ep of site.list) {
+  const picks = relatedInterviews(ep, site.list);
+  assert.ok(picks.length <= 3 && !picks.includes(ep) && new Set(picks).size === picks.length);
+  for (const pick of picks) assert.ok(site.categories(pick).some((slug) => site.categories(ep).includes(slug)));
+}
+const few = [site.get('r-me'), site.get('r-again'), site.get('r-one')];
+assert.deepEqual(relatedInterviews(few[0], few).map(({ guid }) => guid), ['r-one', 'r-again']);
+site = await published(entry('r-none', 'No Category Yet | Nora Quill', 'Notes'));
+const nora = await (await interview({ params: { slug: 'nora-quill' }, env: {} })).text();
+assert.doesNotMatch(nora, /Related Interviews|id="more-title"/);
 
 // Full interviews with an analyst appear. Recaps and future releases stay out.
 site = await published(entry('analyst', 'Life as an NFL Analyst | Asha Verma', 'Notes'), entry('recap', 'Match Analysis: Final', 'Notes', { minutes: 12 }),

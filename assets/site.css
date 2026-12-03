@@ -395,6 +395,9 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
   .ep__head { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer__top { grid-template-columns: 1fr auto; align-items: center; }
 }
+@media (min-width: 760px) {
+  .tiles--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (min-width: 1000px) {
   .tiles--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ep__grid:not(.ep__full) { grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr); }
