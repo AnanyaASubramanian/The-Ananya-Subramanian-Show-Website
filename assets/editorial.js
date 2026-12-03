@@ -18,14 +18,15 @@ export const legacyCollections = {
   'career-journeys': 'Career Journeys',
 };
 
-// The timeline on /the-journey. `future` marks a goal with an outlined marker.
+// The timeline on /the-journey. `future` gives upcoming milestones an outlined marker and a dashed line.
 export const journey = [
   { label: 'The Beginning', title: 'Growing Up With Football', text: 'Growing up in Texas, the NFL became my first love and introduced me to the world of sports.' },
   { label: '2011', title: 'Discovering Cricket', text: 'Watching India lift the Cricket World Cup with my family introduced me to another sporting world.' },
   { label: '2024', title: 'Rediscovering the Game', text: 'USA’s historic victory over Pakistan reignited my passion for cricket and inspired me to learn everything I could.' },
-  { label: 'The Early Days', title: 'Finding My Voice', text: 'Beginning with solo cricket analysis, I discovered that my real passion was exchanging perspectives and telling athletes’ stories.' },
-  { label: 'A New Chapter', title: 'From Yorker to The Ananya Subramanian Show', text: 'A cricket-focused platform evolved into a personal brand built around meaningful sporting conversations.' },
-  { label: '2026', title: 'Approximately 50 Interviews', text: 'A year of building connections, discovering stories and establishing my voice as a sports interviewer.' },
+  { label: '2025', title: 'Finding My Voice', text: 'Beginning with solo cricket analysis, I discovered that my real passion was exchanging perspectives and telling athletes’ stories.' },
+  { label: 'Early 2026', title: 'From Yorker to The Ananya Subramanian Show', text: 'A cricket-focused platform evolved into a personal brand built around meaningful sporting conversations.' },
+  // Remove `future: true` here once the last 2026 episodes are out.
+  { label: 'End of 2026', title: '50+ Episodes', text: 'Closing the year with over 50 episodes, meaningful conversations and connections across the cricket community, laying the foundation for a new chapter in multi-sport storytelling.', future: true },
   { label: '2027 · The Next Chapter', title: 'Beyond Boundaries', text: 'Expanding across sports, establishing a signature virtual studio and bringing more athletes’ stories to a global audience.', future: true },
 ];
 export const studio = {
