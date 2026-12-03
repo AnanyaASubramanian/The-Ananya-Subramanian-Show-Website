@@ -1,0 +1,37 @@
+/* Search on the All Interviews page */
+.interview-search { width: 100%; max-width: 640px; margin-top: 8px; }
+.interview-search__box { position: relative; }
+.interview-search__icon { position: absolute; left: 15px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; color: var(--accent-ink); pointer-events: none; }
+.interview-search input {
+  width: 100%; min-height: 56px; padding: 12px 56px 12px 46px; border: 1px solid #82796b; border-radius: var(--r-tile);
+  background: var(--card); color: var(--ink); font: 400 1rem/1.4 var(--sans); text-overflow: ellipsis; appearance: none;
+}
+.interview-search input::placeholder { color: var(--muted); opacity: 1; font-size: clamp(.77rem, 3.8vw, 1rem); }
+.interview-search input:placeholder-shown { padding-right: 8px; }
+.interview-search input::-webkit-search-cancel-button { display: none; }
+.interview-search input:focus-visible { border-color: var(--accent-ink); outline-offset: -1px; }
+.interview-search__clear {
+  position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: var(--r-tile); background: none; cursor: pointer;
+}
+.interview-search__clear:hover { color: var(--accent-ink); }
+.interview-search__clear svg { width: 18px; height: 18px; }
+.interview-search__status { color: var(--muted); font-size: .94rem; overflow-wrap: anywhere; }
+.interview-search__status:not(:empty) { margin-top: 12px; }
+.interview-search-empty { max-width: 60ch; padding-top: 22px; border-top: 1px solid var(--accent); color: var(--muted); }
+
+/* With a search active, the categories sit inside the card, under its link. */
+.result { display: flex; flex-direction: column; min-width: 0; }
+.result .tile { flex: 1; }
+.result:has(.result__tags:not([hidden])) .tile { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+.result__tags {
+  display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0 clamp(13px, 2vw, 22px) clamp(13px, 2vw, 22px);
+  border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-tile) var(--r-tile); background: var(--card);
+}
+.tile:is(:hover, :focus-visible) + .result__tags { border-color: var(--accent-ink); }
+.result__tags a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 11px; border: 1px solid var(--accent);
+  border-radius: 999px; background: var(--paper); color: var(--ink); font-size: .78rem; font-weight: 600; line-height: 1.25; text-decoration: none;
+}
+.result__tags a:hover { background: var(--ink); border-color: var(--ink); color: var(--accent); }
+@media (pointer: coarse) { .result__tags a { min-height: 44px; padding-inline: 14px; } }

@@ -1,0 +1,128 @@
+// All Interviews search and profession pages, checked against a local feed
+// with one episode for every profile in assets/guest-profiles.js.
+import assert from 'node:assert/strict';
+import { onRequestGet as archive } from '../functions/interviews/index.js';
+import { onRequestGet as interview } from '../functions/interviews/[slug].js';
+import { getEpisodes } from '../functions/_lib/feed.js';
+import { editorialCollections } from '../assets/discovery.js';
+import { guestProfiles } from '../assets/guest-profiles.js';
+import { declaredRoles, tileHTML } from '../assets/episodes.js';
+import { searchText } from '../assets/interview-search.js';
+
+const item = (guid, i, title, notes) => `<item><title>${title}</title><description>${notes}</description><guid>${guid}</guid>
+  <pubDate>${new Date(Date.UTC(2026, 0, 1 + i)).toUTCString()}</pubDate><itunes:duration>1800</itunes:duration></item>`;
+const guids = Object.keys(guestProfiles);
+const rahul = '49053908-9b0d-4ab9-9949-132437000bb8';
+const feed = `<rss><channel><title>Show</title>${guids.map((guid, i) => item(guid, i, guid === rahul ? 'A Conversation with Rahul' : `A Story ${i} | Guest Number${i}`, `Notes marker${i}x.`)).join('')}
+  ${item('uncategorized', 100, 'José’s Women’s Cricket Story | José Núñez', 'An Under-19 &quot;special&quot; &amp;amp; more.')}</channel></rss>`;
+globalThis.fetch = async () => new Response(feed);
+
+const episodes = await getEpisodes({});
+const collections = editorialCollections(episodes);
+assert.equal(episodes.length, guids.length + 1);
+
+const html = await (await archive({ env: {} })).text();
+const cards = html.split('<div class="result" ').slice(1).map((card) => ({
+  text: card.match(/^data-search-text="([^"]*)"/)[1],
+  path: card.match(/<a class="tile" href="([^"]+)"/)[1],
+  tags: [...card.split('</ul>')[0].matchAll(/<li><a href="([^"]+)"/g)].map(([, href]) => href),
+}));
+const find = (query) => cards.filter(({ text }) => searchText(query).split(' ').every((word) => text.includes(word)));
+
+// Every interview once, newest first, with exactly its own categories.
+assert.deepEqual(cards.map(({ path }) => path), episodes.map((ep) => `/interviews/${ep.interviewSlug}`));
+episodes.forEach((ep, i) => {
+  assert.deepEqual(cards[i].tags, collections.filter(({ interviews }) => interviews.includes(ep)).map(({ slug }) => `/interviews/${slug}`));
+  for (const query of [ep.guest, ep.title, ep.text, ep.details.role, ...(ep.details.roles ?? []), ...(ep.details.aliases ?? [])].filter(Boolean)) {
+    assert.ok(find(query).includes(cards[i]), `${ep.guest} is not found by “${query}”`);
+  }
+});
+assert.ok(cards.some(({ tags }) => tags.length > 2));
+assert.deepEqual(cards[0].tags, []);
+for (const query of ['JOSE nun', 'womens', "Women's", 'under 19', 'Under-19']) assert.ok(find(query).includes(cards[0]), query);
+assert.equal(find('zzzz').length, 0);
+
+// Each category is searchable by name, and its page works and has no search bar.
+for (const { slug, title, interviews } of collections) {
+  for (const ep of interviews) assert.ok(find(title).some(({ path }) => path === `/interviews/${ep.interviewSlug}`));
+  const response = await interview({ params: { slug }, env: {} });
+  const page = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(page.split('<a class="tile"').length - 1, interviews.length);
+  assert.doesNotMatch(page, /interview-search|data-search-text/);
+}
+
+// Publishing: the same site code, with a feed that changes underneath it.
+const day = (n) => new Date(Date.now() + n * 864e5).toUTCString();
+const entry = (guid, title, notes, { date = day(0), minutes = 30 } = {}) => `<item><title>${title}</title><description><![CDATA[${notes}]]></description>
+  <guid>${guid}</guid><pubDate>${date}</pubDate><itunes:duration>${minutes * 60}</itunes:duration></item>`;
+const published = async (...items) => {
+  globalThis.fetch = async () => new Response(feed.replace('<item>', `${items.join('')}<item>`));
+  const list = await getEpisodes({});
+  const categories = (ep) => editorialCollections(list).filter(({ interviews }) => interviews.includes(ep)).map(({ slug }) => slug);
+  return { list, get: (guid) => list.find((ep) => ep.guid === guid), categories };
+};
+const before = episodes.length;
+
+// A guest nobody has classified yet is published, newest first, without a profession.
+let site = await published(entry('new-1', 'A Long Road | Asha Verma', '<p>Asha talks to coaches, founders and athletes.</p>'));
+assert.equal(site.list.length, before + 1);
+assert.equal(site.list[0].guid, 'new-1');
+assert.deepEqual(site.categories(site.list[0]), []);
+assert.match(await (await archive({ env: {} })).text(), /href="\/interviews\/asha-verma"/);
+
+// The same RSS item twice is one interview, and nobody else's address changes.
+site = await published(entry('new-1', 'A Long Road | Asha Verma', 'Notes'), entry('new-1', 'A Long Road | Asha Verma', 'Notes'));
+assert.equal(site.list.length, before + 1);
+assert.deepEqual(site.list.slice(1).map(({ interviewSlug }) => interviewSlug), episodes.map(({ interviewSlug }) => interviewSlug));
+
+// Roles written in the show notes fill several categories. Unknown roles are ignored.
+site = await published(entry('new-2', 'A Long Road | Asha Verma', '<p>Hello.</p><p><strong>Guest roles:</strong> athletes, Coach &amp; Founder, Astronaut</p><p>Referee</p>'));
+assert.deepEqual(site.get('new-2').details.roles, ['Athlete', 'Coach', 'Founder']);
+assert.deepEqual(site.categories(site.get('new-2')), ['athletes', 'coaches', 'founders']);
+assert.deepEqual(declaredRoles('Intro\nGuest role: Strength and Conditioning Specialist\nMore'), ['Strength & Conditioning Specialist']);
+assert.deepEqual(declaredRoles('<p>We discuss guest roles: athlete life</p>'), []);
+
+// A returning guest keeps verified roles by full name only. The central entry always wins.
+site = await published(entry('new-4', 'Back Again | Asha Verma', 'Notes'), entry('new-3', 'A Long Road | Asha Verma', 'Guest roles: Umpire', { date: day(-1) }),
+  entry('new-5', 'Another Chat | Asha', 'Notes'));
+assert.deepEqual(site.categories(site.get('new-4')), ['sports-industry-professionals']);
+assert.deepEqual(site.get('new-5').details.roles, undefined);
+guestProfiles['new-3'] = { roles: ['Journalist'] };
+guestProfiles['new-4'] = { roles: [] };
+site = await published(entry('new-4', 'Back Again | Asha Verma', 'Guest roles: Coach'), entry('new-3', 'A Long Road | Asha Verma', 'Guest roles: Umpire', { date: day(-1) }));
+assert.deepEqual(site.categories(site.get('new-3')), ['journalists-analysts']);
+assert.deepEqual(site.categories(site.get('new-4')), []);
+delete guestProfiles['new-3'];
+delete guestProfiles['new-4'];
+
+// Aliases, handles and spelling variations lead to the guest's one record.
+site = await published(
+  entry('alias-1', 'Big Season Preview | ft. Wicket.Wispers', 'Notes'),
+  entry('alias-2', 'World Cup Preview with Dishaa', 'Notes'),
+  entry('alias-3', 'Ashes Review with Rahul', 'Follow: <a href="https://www.instagram.com/cricketwithrahul/">Rahul</a>'),
+  entry('alias-4', 'Batting Talk with Rahul', 'A different guest who discusses cricket analysis.'),
+  entry('alias-5', 'Fast Bowling | Maya Stone', 'Maya reacts to a video by @cricketwithrahul.'),
+  entry('alias-6', 'The Old Episode | Rahul', 'Notes'),
+);
+for (const guid of ['alias-1', 'alias-2', 'alias-3']) assert.deepEqual(site.categories(site.get(guid)), ['creators'], guid);
+for (const guid of ['alias-4', 'alias-5', 'alias-6']) assert.deepEqual(site.categories(site.get(guid)), [], guid);
+assert.equal(site.get('alias-5').guest, 'Maya Stone');
+assert.equal(new Set(site.list.map(({ interviewSlug }) => interviewSlug)).size, before + 6);
+for (const [guid, { sameAs, roles }] of Object.entries(guestProfiles)) {
+  if (sameAs) assert.ok(guestProfiles[sameAs]?.roles && !roles, `${guid} must point to a full guest record`);
+}
+
+// Only a real video link makes a card say Watch Interview.
+site = await published(entry('video', 'On Video | Asha Verma', 'https://www.youtube.com/watch?v=RFZ9VznT3HQ'), entry('audio', 'On Audio | Maya Stone', 'https://www.youtube.com/@TheAnanyaSubramanianShow'));
+assert.match(tileHTML(site.get('video')), /Watch Interview/);
+assert.match(tileHTML(site.get('audio')), /Explore Interview/);
+
+// Full interviews with an analyst appear. Recaps and future releases stay out.
+site = await published(entry('analyst', 'Life as an NFL Analyst | Asha Verma', 'Notes'), entry('recap', 'Match Analysis: Final', 'Notes', { minutes: 12 }),
+  entry('short', 'Quick Update', 'Notes', { minutes: 4 }), entry('short-interview', 'Quick Chat | Asha Verma', 'Guest roles: Athlete', { minutes: 8 }),
+  entry('future', 'Coming Soon | Asha Verma', 'Notes', { date: day(2) }));
+assert.deepEqual(site.list.slice(0, 2).map(({ guid }) => guid).sort(), ['analyst', 'short-interview']);
+assert.equal(site.list.length, before + 2);
+
+console.log(`Interview checks passed: ${episodes.length} interviews, ${collections.length} categories.`);

@@ -22,13 +22,13 @@ A review flag identifies an unresolved identity, exact title or profession. Gues
 | 37 | [Shubham Ranjane](https://theananyashow.com/interviews/shubham-ranjane) | Athlete | USA international and Indian domestic cricket |
 | 36 | [Mohor Chaudhuri](https://theananyashow.com/interviews/mohor-chaudhuri) | Presenter, Broadcaster | RevSportz sports anchoring and presenting |
 | 35 | [Harmeet Singh](https://theananyashow.com/interviews/harmeet-singh) | Athlete | India Under-19 and USA international play |
-| 34 | [Nikhil](https://theananyashow.com/interviews/from-ireland-to-zimbabwe-indias-past-present-future) | Pending | **Review** · Notes name Nikhil, but no channel credit or professional role confirms this is the Wicket Wispers guest |
+| 34 | [Nikhil](https://theananyashow.com/interviews/from-ireland-to-zimbabwe-indias-past-present-future) | Content Creator | Confirmed by Ananya on December 3, 2026 as Nikhil of Wicket Wispers |
 | 33 | [Aditi Chudasama](https://theananyashow.com/interviews/aditi-chudasama) | Athlete | USA Women’s captain at the time of the interview |
-| 32 | [Wicket Wispers](https://theananyashow.com/interviews/from-ipl-2026-to-the-world-cup-indias-next-chapter) | Pending | **Review** · Wicket Wispers credited as a group; confirm the individual participants and their roles |
+| 32 | [Wicket Wispers](https://theananyashow.com/interviews/from-ipl-2026-to-the-world-cup-indias-next-chapter) | Content Creator | Confirmed by Ananya on December 3, 2026. Wicket Wispers is Nikhil’s platform |
 | 31 | [Prem Ahire](https://theananyashow.com/interviews/prem-ahire) | Athlete, Coach, Mentor | Maharashtra age-group play, international coaching work and mentorship |
 | 30 | [Sharad Lumba](https://theananyashow.com/interviews/sharad-lumba) | Athlete | Punjab domestic cricket and Major League Cricket |
 | 29 | [Coach Nitish Salekar](https://theananyashow.com/interviews/coach-nitish-salekar) | Athlete, Coach | Playing career and head coach of Indonesia’s men’s and women’s programs |
-| 28 | [Los Angeles Lashings](https://theananyashow.com/interviews/how-los-angeles-lashings-are-building-the-future-of-cricket) | Pending | **Review** · Los Angeles Lashings credited as an organization; confirm the individual representatives and their roles |
+| 28 | [Los Angeles Lashings](https://theananyashow.com/interviews/how-los-angeles-lashings-are-building-the-future-of-cricket) | Team Owner | Ananya confirmed on December 3, 2026 that the guest is the team’s owner |
 | 27 | [Sujith Gowda](https://theananyashow.com/interviews/sujith-gowda) | Athlete | Karnataka Under-23, Minor League Cricket and Major League Cricket |
 | 26 | [Sujit Nayak](https://theananyashow.com/interviews/sujit-nayak) | Athlete | Mumbai domestic cricket and IPL experience |
 | 25 | [Ujjwal Vinnakota](https://theananyashow.com/interviews/ujjwal-vinnakota) | Athlete | All-rounder in the US cricket system |
@@ -37,7 +37,7 @@ A review flag identifies an unresolved identity, exact title or profession. Gues
 | 22 | [Marty Kain](https://theananyashow.com/interviews/marty-kain) | Athlete | **Review** · The notes confirm playing and involvement in player development. Confirm the exact coaching or specialist role before adding another category. |
 | 21 | [Karthik Gattepalli](https://theananyashow.com/interviews/karthik-gattepalli) | Athlete | USA Under-19, Minor League Cricket and MLC draft |
 | 20 | [Saanchi Khanna](https://theananyashow.com/interviews/saanchi-khanna) | Presenter, Content Creator, Founder | Presenting, creating and starting Cricversee |
-| 19 | [Crown Cricket Academy](https://theananyashow.com/interviews/inside-crown-cricket-academy-what-it-takes-to-develop-the-ne) | Pending | **Review** · Crown Cricket Academy episode; confirm the individuals and roles represented |
+| 19 | [Crown Cricket Academy](https://theananyashow.com/interviews/inside-crown-cricket-academy-what-it-takes-to-develop-the-ne) | Founder, Coach | Ananya confirmed on December 3, 2026 that the guest is the academy’s founder and coach |
 | 18 | [Coach Vincent](https://theananyashow.com/interviews/coach-vincent) | Athlete, Coach | Former Andhra Ranji player and BCCI Level 2 coach |
 | 17 | [Navin](https://theananyashow.com/interviews/navin) | Content Creator, Analyst | Known for cricket breakdowns and produces match analysis for viewers |
 | 16 | [Jayesh](https://theananyashow.com/interviews/jayesh) | Content Creator | Named creator account and discussion of cricket storytelling and content |
@@ -49,13 +49,19 @@ A review flag identifies an unresolved identity, exact title or profession. Gues
 | 10 | [Adnit Jhamb](https://theananyashow.com/interviews/adnit-jhamb) | Athlete | USA Under-19 representation and all-round play |
 | 9 | [Ritvik Appidi](https://theananyashow.com/interviews/ritvik-appidi) | Athlete | USA Under-19 bowler |
 | 8 | [Utkarsh Srivastava](https://theananyashow.com/interviews/utkarsh-srivastava) | Athlete | USA Under-19 World Cup captain |
-| 7 | [Koushik](https://theananyashow.com/interviews/koushik) | Pending | **Review** · Cricket discussion and a social handle do not establish a specific professional role |
-| 6 | [Rahul](https://theananyashow.com/interviews/rahul) | Pending | **Review** · Cricket discussion and a social handle do not establish a specific professional role |
+| 7 | [Koushik](https://theananyashow.com/interviews/koushik) | Content Creator | Confirmed by Ananya on December 3, 2026 |
+| 6 | [Rahul](https://theananyashow.com/interviews/rahul) | Content Creator | Confirmed by Ananya on December 3, 2026 |
 | 5 | [Diya Kakkar](https://theananyashow.com/interviews/diya-kakkar) | Presenter, Content Creator | Presenter, streamer and creator in the episode notes |
-| 4 | [Disha Baradiya](https://theananyashow.com/interviews/disha-baradiya) | Pending | **Review** · WPL discussion and a handle do not establish a specific professional role |
-| 3 | [Ketan Kumari](https://theananyashow.com/interviews/ketan-kumari) | Pending | **Review** · Women’s cricket discussion and a handle do not establish a specific professional role |
+| 4 | [Disha Baradiya](https://theananyashow.com/interviews/disha-baradiya) | Content Creator | Confirmed by Ananya on December 3, 2026. Also appears as Wing It With Dishaa |
+| 3 | [Ketan Kumari](https://theananyashow.com/interviews/ketan-kumari) | Content Creator | Confirmed by Ananya on December 3, 2026 |
 | 2 | [Arjun](https://theananyashow.com/interviews/arjun) | Content Creator | **Review** · Named show affiliation and coverage of American cricket; verify exact show title or format before adding another role |
-| 1 | [Dipak Nair](https://theananyashow.com/interviews/dipak-nair) | Pending | **Review** · Cricket conversation and a handle do not establish a specific professional role |
+| 1 | [Dipak Nair](https://theananyashow.com/interviews/dipak-nair) | Content Creator | Confirmed by Ananya on December 3, 2026 |
+
+Added December 3, 2026, after the snapshot above. Publishing this September 18 interview moves the later episodes up by one number.
+
+| Guest | Verified professions | Evidence or follow-up |
+| --- | --- | --- |
+| [Unni Krishnan](https://theananyashow.com/interviews/unni-krishnan) | Coach, Analyst, Founder | Coaching at the ICC Academy and in the USA Cricket pathway, and performance analyst with the Deccan Chargers and Pune Warriors. Ananya confirmed the founding of Scoutflix |
 
 
 ## Sports Industry Professionals reclassification
@@ -70,6 +76,6 @@ Reviewed the 13 interviews previously grouped in the retired category against th
 | Gaurav Dhiman | Athletes, Coaches & Mentors, Presenters & Broadcasters and Sports Leadership. His documented academy title is an executive role. |
 | Mohor Chaudhuri | Presenters & Broadcasters. |
 | Marty Kain | Athletes. **Review** · Confirm his precise player development role and whether it is a specialist or a coaching position. |
-| Wicket Wispers | All Interviews. **Review** · The episode credits the channel. Confirm the participants and their roles. |
-| Los Angeles Lashings | All Interviews. **Review** · Confirm which team representatives appeared and whether their work involved team operations. |
-| Crown Cricket Academy | All Interviews. **Review** · Confirm the participant names and whether they held specialist or coaching roles. |
+| Wicket Wispers | Content Creators. Confirmed by Ananya on December 3, 2026. |
+| Los Angeles Lashings | Sports Leadership. Confirmed by Ananya on December 3, 2026. |
+| Crown Cricket Academy | Coaches & Mentors and Founders & Entrepreneurs. Confirmed by Ananya on December 3, 2026. |
