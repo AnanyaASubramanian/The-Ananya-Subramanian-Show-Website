@@ -25,8 +25,7 @@ export const journey = [
   { label: '2024', title: 'Rediscovering the Game', text: 'USA’s historic victory over Pakistan reignited my passion for cricket and inspired me to learn everything I could.' },
   { label: '2025', title: 'Finding My Voice', text: 'Beginning with solo cricket analysis, I discovered that my real passion was exchanging perspectives and telling athletes’ stories.' },
   { label: 'Early 2026', title: 'From Yorker to The Ananya Subramanian Show', text: 'A cricket-focused platform evolved into a personal brand built around meaningful sporting conversations.' },
-  // Remove `future: true` here once the last 2026 episodes are out.
-  { label: 'End of 2026', title: '50+ Episodes', text: 'Closing the year with over 50 episodes, meaningful conversations and connections across the cricket community, laying the foundation for a new chapter in multi-sport storytelling.', future: true },
+  { label: 'End of 2026', title: '50+ Interviews', text: 'Closing the year with over 50 episodes, meaningful conversations and connections across the cricket community, laying the foundation for a new chapter in multi-sport storytelling.' },
   { label: '2027 · The Next Chapter', title: 'Beyond Boundaries', text: 'Expanding across sports, establishing a signature virtual studio and bringing more athletes’ stories to a global audience.', future: true },
 ];
 export const studio = {
@@ -161,6 +160,7 @@ export const interviewVideos = {
   "1cfd7e88-1929-40f9-bdc1-173ff356024a": "4MczThHT5zc",
   "3f5ae8a8-433a-41cf-acef-a2656c3473ad": "r7V4MbWmuMs",
   "0f5e5c46-cb9e-4a1b-a30c-9649c480c49d": "yp4XaKkAYPU",
+  "53c91211-f824-4a71-8bdb-bf233641b3b8": "RFZ9VznT3HQ",
   "47b4a8c5-50f9-45c3-87a2-906436cd9bd4": "-7bI4UdD4Ns",
   "6534ea7c-fc5a-44b9-af1f-115d03561053": "EQ9fwQVh0LQ"
 };

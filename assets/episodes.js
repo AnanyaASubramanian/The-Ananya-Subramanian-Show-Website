@@ -8,7 +8,7 @@
    ========================================================================== */
 
 import { interviewDetails, interviewVideos } from './editorial.js';
-import { guestProfiles } from './guest-profiles.js';
+import { guestProfessions, guestProfiles } from './guest-profiles.js';
 
 export const LOGO = '/assets/logo.png';
 
@@ -93,7 +93,8 @@ function guestFromTitle(title) {
     const name = full.replace(PREFIX, '');
     if (isName(name)) return name;
   }
-  for (const p of parts) if (isName(p.replace(PREFIX, ''))) return p.replace(PREFIX, '');
+  // "Headline | Guest": look after the bar first, because a short headline can look like a name.
+  for (const p of [...t.split(/\s*\|\s*/).slice(1), ...parts]) if (isName(p.replace(PREFIX, ''))) return p.replace(PREFIX, '');
   return '';
 }
 
@@ -221,7 +222,7 @@ export function parseFeed(xml) {
     const sourceGuid = tagText(item, 'guid');
     const episodeImage = tagAttr(item, 'itunes:image', 'href') || null;
     return {
-      id: sourceGuid || `ep${i}`,
+      id: sourceGuid || tagText(item, 'link') || `ep${i}`,
       sourceGuid: sourceGuid || null,
       title,
       guest: displayGuest(title),
@@ -241,10 +242,63 @@ export function parseFeed(xml) {
   });
 }
 
+/* ---------- guest professions for new episodes ---------- */
+const professionKey = (s) => norm(s).replace(/&/g, 'and').replace(/[.\s]+$/, '').replace(/s$/, '');
+const professionNames = new Map(guestProfessions.map((name) => [professionKey(name), name]));
+
+// A line in the show notes such as "Guest roles: Athlete, Coach". Anything that
+// isn't in guestProfessions is ignored, so a typo can't create a new profession.
+export function declaredRoles(html) {
+  const line = decodeEntities(html).match(/(?:^|[>\n])\s*guest roles?\s*:([\s\S]*?)(?:<\/(?:p|li|div|h\d)>|<br|\n|$)/i);
+  if (!line) return [];
+  const names = line[1].replace(/<[^>]*>/g, '').split(/[,;]/)
+    .flatMap((part) => (professionNames.has(professionKey(part)) ? part : part.split(/\s(?:and|&)\s/i)));
+  return [...new Set(names.map((name) => professionNames.get(professionKey(name))).filter(Boolean))];
+}
+
+// A guest's record in guest-profiles.js. `sameAs` points a later interview to it.
+function profileFor(guid) {
+  const own = Object.hasOwn(guestProfiles, guid) ? guestProfiles[guid] : {};
+  return own.sameAs ? { ...guestProfiles[own.sameAs], ...own } : own;
+}
+
+const nameKey = (s) => squash(String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, ''));
+// "Wicket Wispers" also finds Wicket.Wispers, @wicket_wispers and #WicketWispers.
+function mentions(text, alias) {
+  const words = alias.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('[\\s._-]*');
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${words}(?:[^\\p{L}\\p{N}]|$)`, 'iu').test(text);
+}
+
+// The entry in guest-profiles.js always wins, then the show notes, then the confirmed
+// roles of a returning guest. Otherwise the guest stays unclassified: professions are
+// never guessed from the conversation.
+function classifyGuests(episodes) {
+  for (const ep of episodes) {
+    const roles = ep.details.roles ? [] : declaredRoles(ep.html);
+    if (roles.length) ep.details = { ...ep.details, roles };
+  }
+  const known = episodes.filter((ep) => ep.details.roles?.length)
+    .map(({ guest, details }) => ({ guest, key: nameKey(guest), fullName: /\s/.test(guest.trim()), aliases: details.aliases ?? [], details }));
+  for (const ep of episodes) {
+    if (!ep.details.roles) {
+      const names = [nameKey(ep.guest), nameKey(ep.titleGuest)];
+      const text = `${ep.title} ${decodeEntities(ep.html)}`;
+      const match = known.find(({ key, fullName, aliases }) => (fullName && names.includes(key)) || aliases.some((alias) => names.includes(nameKey(alias))))
+        ?? known.find(({ key, aliases }) => names.includes(key) && aliases.some((alias) => mentions(text, alias)));
+      if (match) {
+        const { roles, collectionTags, aliases } = match.details;
+        ep.details = { collectionTags, aliases, ...ep.details, roles };
+        ep.guest = ep.details.name || match.guest;
+      }
+    }
+    if (ep.details.roles?.length && !ep.details.role) ep.details = { ...ep.details, role: ep.details.roles.join(', ') };
+  }
+}
+
 /* ---------- interviews-only filter, numbering and slugs ---------- */
 // `settings` = EPISODE_SETTINGS from site.js.
 export function interviewsOnly(episodes, settings) {
-  const { EXCLUDE_WORDS = [], MIN_MINUTES = 0, HIDE_EPISODES = [], SHOW_EPISODES = [], RENUMBER = true,
+  const { EXCLUDE_WORDS = [], EXCLUDE_WORDS_UNDER_MINUTES = Infinity, MIN_MINUTES = 0, HIDE_EPISODES = [], SHOW_EPISODES = [], RENUMBER = true,
     SPORT_OVERRIDES = {}, DEFAULT_SPORT = '',
     GUEST_NAME_OVERRIDES = {}, NOT_GUEST_NAMES = [], SHOW_NAME = 'The Ananya Subramanian Show' } = settings || {};
   const wordRes = EXCLUDE_WORDS.filter(Boolean).map((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'));
@@ -252,11 +306,16 @@ export function interviewsOnly(episodes, settings) {
   const hideNums = new Set(HIDE_EPISODES.filter((h) => typeof h === 'number' || /^\d+$/.test(h)).map(Number));
   const showTitles = new Set(SHOW_EPISODES.map(norm));
 
+  const seen = new Set();
   const kept = episodes.filter((ep) => {
+    // One record per RSS GUID, even if the feed repeats an item.
+    if (seen.has(ep.id)) return false;
+    seen.add(ep.id);
     if (showTitles.has(norm(ep.title))) return true;
-    if (wordRes.some((re) => re.test(ep.title))) return false;
     if (hideTitles.has(norm(ep.title))) return false;
     if (ep.feedNum != null && hideNums.has(ep.feedNum)) return false;
+    if (declaredRoles(ep.html).length) return true;
+    if ((ep.minutes ?? 0) < EXCLUDE_WORDS_UNDER_MINUTES && wordRes.some((re) => re.test(ep.title))) return false;
     if (MIN_MINUTES > 0 && ep.minutes != null && ep.minutes < MIN_MINUTES) return false;
     return true;
   });
@@ -268,7 +327,7 @@ export function interviewsOnly(episodes, settings) {
     ep.quote = shorten(ep.sentences[0] || '');
     ep.num = RENUMBER ? kept.length - i : ep.feedNum;
     ep.titleGuest = ep.guest;
-    ep.guest = GUEST_NAME_OVERRIDES[ep.num] || realGuest(ep, [SHOW_NAME, ...NOT_GUEST_NAMES]);
+    ep.guest = GUEST_NAME_OVERRIDES[ep.id] || realGuest(ep, [SHOW_NAME, ...NOT_GUEST_NAMES]);
     // Episode page address: number + guest name, e.g. "50-uzma-iftikhar".
     let slug = [ep.num, slugify(ep.guest || ep.title)].filter((b) => b !== null && b !== '').join('-') || `episode-${i + 1}`;
     if (used.has(slug)) slug = `${slug}-${i + 1}`;
@@ -287,16 +346,17 @@ export function interviewsOnly(episodes, settings) {
     if (video) ep.youtube = `https://www.youtube.com/watch?v=${video}`;
     const editorial = Object.hasOwn(interviewDetails, ep.guid) ? interviewDetails[ep.guid]
       : Object.hasOwn(interviewDetails, ep.interviewSlug) ? interviewDetails[ep.interviewSlug] : {};
-    const profile = Object.hasOwn(guestProfiles, ep.guid) ? guestProfiles[ep.guid] : {};
+    const profile = profileFor(ep.guid);
     ep.details = { ...editorial, ...profile };
     ep.guest = profile.name || ep.guest;
-    ep.alt = `${ep.guest} on ${SHOW_NAME}`;
   }
+  classifyGuests(kept);
+  for (const ep of kept) ep.alt = `${ep.guest} on ${SHOW_NAME}`;
   const now = Date.now();
   return kept.filter((ep) => {
     const details = ep.details;
     ep.interviewId = ep.guid;
-    const primarySport = details.sport || SPORT_OVERRIDES[ep.num]
+    const primarySport = details.sport || SPORT_OVERRIDES[ep.guid]
       || detectSport(ep.title, ep.sportText ?? '') || ep.sport || DEFAULT_SPORT;
     ep.sports = [...new Set((details.sports ?? [primarySport]).filter((sport) => typeof sport === 'string')
       .map((sport) => sport.trim()).filter(Boolean))];
@@ -347,7 +407,7 @@ export function sanitizeHtml(html) {
 export function tileHTML(ep, { fullTitle = false } = {}) {
   const { role, cover, photo, photoAlt, videoUrl } = ep.details || {};
   const heading = fullTitle ? ep.title : roleOf(ep);
-  const action = videoUrl || ep.youtube ? 'Watch Interview' : 'Explore Interview';
+  const action = [videoUrl, ep.youtube].some(youtubeEmbedUrl) ? 'Watch Interview' : 'Explore Interview';
   return `
       <a class="tile" href="${esc(episodeUrl(ep))}">
         <span class="tile__media"><img class="${photo ? '' : 'art'}" src="${esc(photo || cover || ep.image)}" alt="${esc(photoAlt || ep.alt)}" loading="lazy" decoding="async" width="400" height="400"></span>

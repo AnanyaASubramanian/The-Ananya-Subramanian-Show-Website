@@ -1,5 +1,14 @@
 // Profession and collection assignments verified against the published interview notes.
 // RSS GUIDs keep this metadata independent of episode numbering and URLs.
+// This is the one place to set or correct a guest's professions: an entry here overrides
+// the show notes' "Guest roles:" line and roles carried over from an earlier interview.
+// Use `roles: []` to keep a guest out of every profession page.
+//
+// Each guest has one full record. Their later interviews inherit it automatically when the
+// title gives the same full name or one of the record's `aliases` (other names, spellings,
+// platforms or social media handles). A one-word name such as "Rahul" could be anyone, so
+// it also needs an alias in the title or show notes. To link an interview by hand, use
+// `sameAs: "<RSS GUID of the guest's record>"`. Aliases are also searchable.
 export const guestProfessions = [
   "Athlete",
   "Coach",
@@ -15,6 +24,7 @@ export const guestProfessions = [
   "Entrepreneur",
   "Sports Administrator",
   "Sports Executive",
+  "Team Owner",
   "Sports Physiotherapist",
   "Sports Psychologist",
   "Umpire",
@@ -54,6 +64,7 @@ export const guestProfiles = {
   "59ecc1cb-24af-4bb5-bcf0-f17e793b3f85": {
     roles: ["Content Creator"],
     role: "Cricket creator with Wicket Wispers",
+    aliases: ["Wicket Wispers"],
   },
   // Geetika Kodali
   "a4a66795-ab3c-4b9b-b048-4defb3a809d9": {
@@ -79,6 +90,11 @@ export const guestProfiles = {
     roles: ["Athlete", "Coach"],
     role: "Cricketer and player-development coach",
   },
+  // Unni Krishnan
+  "53c91211-f824-4a71-8bdb-bf233641b3b8": {
+    roles: ["Coach", "Analyst", "Founder"],
+    role: "Cricket coach, former IPL performance analyst and founder of Scoutflix",
+  },
   // Gaurav Dhiman
   "47b4a8c5-50f9-45c3-87a2-906436cd9bd4": {
     roles: ["Athlete", "Coach", "Broadcaster", "Sports Executive"],
@@ -87,8 +103,7 @@ export const guestProfiles = {
   },
   // Nikhil
   "6534ea7c-fc5a-44b9-af1f-115d03561053": {
-    roles: ["Content Creator"],
-    role: "Cricket creator with Wicket Wispers",
+    sameAs: "59ecc1cb-24af-4bb5-bcf0-f17e793b3f85",
   },
   // Shaheed Keshvani
   "e68c2246-06dd-4c43-9d7c-c628bc04b3d3": {
@@ -110,6 +125,7 @@ export const guestProfiles = {
   // Nikhil
   "cffa2586-9bc8-434b-97cb-1e5b04d6f910": {
     name: "Nikhil",
+    sameAs: "59ecc1cb-24af-4bb5-bcf0-f17e793b3f85",
   },
   // Aditi Chudasama
   "cb03858c-e1bc-4029-9306-80b42448b67b": {
@@ -119,6 +135,7 @@ export const guestProfiles = {
   // Wicket Wispers
   "c77e9cb0-a66c-4bd6-9866-4ce4a464ea7a": {
     name: "Wicket Wispers",
+    sameAs: "59ecc1cb-24af-4bb5-bcf0-f17e793b3f85",
   },
   // Prem Ahire
   "f0a6220a-d8b4-4376-b23f-0c27f6712217": {
@@ -133,12 +150,16 @@ export const guestProfiles = {
   // Coach Nitish Salekar
   "f2489260-c573-4466-b498-21a53e9cbdd5": {
     roles: ["Athlete", "Coach"],
+    aliases: ["Nitish Salekar"],
     role: "Former cricketer and Indonesia head coach at the time of the interview",
     collectionTags: ["sports-leadership"],
   },
   // Los Angeles Lashings
   "b20f8bc1-5868-4a6d-896c-a7d0ea6e69cb": {
     name: "Los Angeles Lashings",
+    roles: ["Team Owner"],
+    role: "Owner, Los Angeles Lashings",
+    aliases: ["LA Lashings"],
   },
   // Sujith Gowda
   "ba5b5e55-bb38-42e6-9088-4ebc7a61db32": {
@@ -178,11 +199,14 @@ export const guestProfiles = {
   // Saanchi Khanna
   "77f4abd7-40f0-4139-b537-bc0157256dbe": {
     roles: ["Presenter", "Content Creator", "Founder"],
+    aliases: ["saanchikhanna18"],
     role: "Cricket presenter, creator and founder of Cricversee",
   },
   // Crown Cricket Academy
   "9db8c56f-31a0-494a-a6e8-2e36ef42e509": {
     name: "Crown Cricket Academy",
+    roles: ["Founder", "Coach"],
+    role: "Founder and coach, Crown Cricket Academy",
   },
   // Coach Vincent
   "9022510d-9a5f-42ca-b678-09277ca872b7": {
@@ -192,21 +216,25 @@ export const guestProfiles = {
   // Navin
   "20bdc1ec-8a7a-4928-8caa-1fa37cc5f862": {
     roles: ["Content Creator", "Analyst"],
+    aliases: ["insidethestumps1"],
     role: "Cricket creator and match analyst",
   },
   // Jayesh
   "550a986b-b42f-4ea9-9f7c-8c0d99718ec0": {
     roles: ["Content Creator"],
+    aliases: ["jayonreel"],
     role: "Cricket creator with jayonreel",
   },
   // Mehul Chaturvedi
   "4e981238-fc14-4c67-8833-fd4f13ffad33": {
     roles: ["Content Creator"],
+    aliases: ["bowledovercricket_"],
     role: "Cricket storyteller and creator",
   },
   // RJ Nivi
   "2b02cd8a-f6c9-4309-ac30-11ee68e965df": {
     roles: ["Presenter", "Broadcaster"],
+    aliases: ["rjnivii"],
     role: "Radio presenter at Radio City Rajasthan",
   },
   // Rayaan Taj
@@ -243,11 +271,39 @@ export const guestProfiles = {
   // Diya Kakkar
   "11946d70-110b-4707-b233-50e92093e36e": {
     roles: ["Presenter", "Content Creator"],
+    aliases: ["12thmancornerbydiya"],
     role: "Cricket presenter and streamer",
   },
   // Arjun
   "e9b0bf64-3517-47d7-bf92-ae50c816d26a": {
     roles: ["Content Creator"],
+    aliases: ["americancricketshow"],
     role: "Cricket creator with the American Cricket Show",
+  },
+  // Confirmed by Ananya on December 3, 2026
+  // Koushik
+  "32cd89c7-bd75-4cf7-a38e-8715cb77621f": {
+    roles: ["Content Creator"],
+    aliases: ["koushiktalkssports"],
+  },
+  // Rahul
+  "49053908-9b0d-4ab9-9949-132437000bb8": {
+    roles: ["Content Creator"],
+    aliases: ["cricketwithrahul"],
+  },
+  // Disha Baradiya
+  "5c5e337f-b17e-4e11-ab95-d21e000947c1": {
+    roles: ["Content Creator"],
+    aliases: ["Dishaa Baradiya", "Dishaa", "Wing It With Dishaa", "winging_it_daily"],
+  },
+  // Ketan Kumari
+  "7cf85c39-7736-43ff-aed5-a548d5b6d1a5": {
+    roles: ["Content Creator"],
+    aliases: ["ketankuwari"],
+  },
+  // Dipak Nair
+  "fcdb33f5-f152-4e8b-9579-0fd2bbe6cf87": {
+    roles: ["Content Creator"],
+    aliases: ["crickshots_dipak"],
   },
 };

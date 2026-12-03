@@ -24,8 +24,10 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 
 ## Update interviews
 
-1. Publish an interview in the existing podcast platform. Its title, notes, release date, artwork and audio come from the RSS feed. The live site caches the feed for 15 minutes.
-2. Check the new interview in the library. The existing rules in `FILTER` in `assets/site.js` filter out non-interview episodes and support explicit inclusion, exclusion and sport overrides. Guest name overrides are in the same file. Review the displayed episode numbers before editing those number-based settings.
+New interviews need no deployment. Every page reads the same RSS feed through `parseFeed` and `interviewsOnly` in `assets/episodes.js` when it is requested: the homepage's latest interviews and categories, All Interviews and its search, the profession pages, the media kit's interview count, the interview pages and the sitemap.
+
+1. Publish an interview in the existing podcast platform. Its title, notes, release date, artwork and audio come from the RSS feed. The website caches the feed for 15 minutes and browsers keep interview pages for up to 15 more. To put a new guest on the profession pages, include a line of its own in the show notes, such as `Guest roles: Athlete, Coach, Founder`. Use the names in `guestProfessions` in `assets/guest-profiles.js`; others are ignored. The line is visible to listeners.
+2. Professions come from the first of these that exists: the guest's entry in `assets/guest-profiles.js` (keyed by RSS GUID), the `Guest roles:` line, then the confirmed roles of a returning guest, matched by full name or by the `aliases` in the guest's record (other names, spellings, platforms and handles). A one-word name also needs an alias in the title or notes, and `sameAs` links an interview to a guest's record by hand. Otherwise the interview still appears in All Interviews and search, without a category. To correct a guest or fix two people with the same name, add an entry to `assets/guest-profiles.js` and deploy. The `FILTER` rules in `assets/site.js` leave out episodes under 10 minutes and episodes under 20 minutes with "analysis" style titles. A `Guest roles:` line overrides both. Guest name and sport overrides are in the same file, keyed by RSS GUID.
 3. To add a professional display title, standalone guest photo, summary, biography or topics, add an entry to `interviewDetails` in `assets/editorial.js`, keyed by RSS GUID (preferred for new entries) or by the slug from the interview URL. Use `photo` and `photoAlt` together. Set `cover` to use a smaller WebP copy of the RSS artwork for display. Supply `quotes` only for verified interview excerpts and `clips` as a list of official YouTube URLs.
 4. For a full video embed, put its official YouTube URL in `videoUrl` on that same entry or include it in the RSS show notes. `interviewVideos` contains video IDs already matched to RSS GUIDs. When no episode video is available, the page still offers the original audio and a channel link.
 
@@ -65,6 +67,8 @@ The public overlay in `assets/editorial.js` accepts these optional fields. Omit 
 | `publicationStatus`, `seo` | Visibility override and optional `{ title, description, image }` metadata |
 
 The All Interviews archive renders every published interview newest first, including interviews with incomplete metadata. The Interviews navigation link opens the archive and its submenu links to the eight profession pages. The archive and profession pages share one server-rendered template.
+
+The search bar on All Interviews (`assets/interview-search.js` and `assets/interview-search.css`) filters the cards already on the page by guest, title, notes, role and category. New interviews become searchable automatically, and the category links on search results come from the same rules as the profession pages. After editing either file, raise its `?v=` number in `functions/_lib/interview-archive.js`. Run `node tests/interviews.mjs` for the archive, search and category checks.
 
 Set `sports` to the verified sports covered by an interview. The archive cards display each sport in the array when available. When the array is omitted, the archive uses the single-sport override or matches the episode title and notes. Homepage previews use the existing editorial metadata and link to the profession pages.
 

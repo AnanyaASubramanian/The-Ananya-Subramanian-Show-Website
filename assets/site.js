@@ -27,10 +27,10 @@ export const SPOTIFY_URL = 'TODO';          // e.g. 'https://open.spotify.com/sh
 export const APPLE_PODCASTS_URL = 'https://podcasts.apple.com/us/podcast/the-ananya-subramanian-show/id1820471552';   // e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
 
 /* ---------- Guest names ---------- */
-// Fixes names read wrongly from a title, by episode number. Used everywhere.
+// Fixes names read wrongly from a title, by the episode's RSS GUID. Used everywhere.
 export const GUEST_NAME_OVERRIDES = {
-  46: 'Nikhil',
-  43: 'Sushant Modani',   // the title doesn't name the guest; the show notes do
+  '59ecc1cb-24af-4bb5-bcf0-f17e793b3f85': 'Nikhil',
+  '1cfd7e88-1929-40f9-bdc1-173ff356024a': 'Sushant Modani',   // the title doesn't name the guest; the show notes do
 };
 // Shows and channels that must never be used as a guest's name (dots and spaces don't matter).
 export const NOT_GUEST_NAMES = ['The Ananya Subramanian Show', 'Yorker', 'Wicket Wispers'];
@@ -44,6 +44,8 @@ export const FILTER = {
   // 1) Hide any episode whose TITLE has a word starting with one of these
   //    (case-insensitive). 'analy' catches analysis, analyst, analytics, etc.
   EXCLUDE_WORDS: ['analy'],
+  //    Only for episodes shorter than this, so a full interview with an analyst still appears.
+  EXCLUDE_WORDS_UNDER_MINUTES: 20,
   // 2) Hide any episode shorter than this many minutes (the old recaps run
   //    2–7 minutes; every interview runs 11+). Set to 0 to switch it off.
   MIN_MINUTES: 10,
@@ -55,16 +57,16 @@ export const FILTER = {
     'MLC Preview with Amal: Teams, Storylines & What’s Ahead',
     "Women's T20 World Cup 2026 Preview: India's Chances, Key Players & Predictions with Dishaa",
   ],
-  // 4) Always show these exact titles, even if a rule above hides them.
+  // 4) Always show these exact titles, even if a rule above hides them. An episode
+  //    with a "Guest roles:" line in its show notes also skips rules 1 and 2.
   SHOW_EPISODES: [
-    // 'From IPL Analytics to Building American Cricket | Unni Krishnan',
   ],
   // Number the remaining interviews 1, 2, 3… (oldest = 1) with no gaps.
   RENUMBER: true,
 
   // SPORT TAGS. The sport mentioned most in an episode's title and full show notes
-  // is picked automatically. To set one yourself, add its episode number (as shown
-  // on the site), e.g. 51: 'Tennis'
+  // is picked automatically. To set one yourself, add its RSS GUID,
+  // e.g. '064b6a90-39c2-417f-8573-a28e02dca386': 'Tennis'
   SPORT_OVERRIDES: {
   },
   // Leave blank for episodes without a sport match.

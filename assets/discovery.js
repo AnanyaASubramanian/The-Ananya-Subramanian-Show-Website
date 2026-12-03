@@ -38,7 +38,7 @@ const collectionRules = {
     homepageDescription: 'The visionaries building new opportunities within sport.',
   },
   'sports-leadership': {
-    slug: 'leadership', title: 'Sports Leadership', roles: ['Sports Administrator', 'Sports Executive'],
+    slug: 'leadership', title: 'Sports Leadership', roles: ['Sports Administrator', 'Sports Executive', 'Team Owner'],
     description: 'Conversations with the leaders helping shape the direction and future of sport.',
     homepageDescription: 'The leaders shaping the direction and future of sport.',
   },
