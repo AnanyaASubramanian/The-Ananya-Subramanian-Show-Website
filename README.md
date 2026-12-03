@@ -37,7 +37,7 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 - Set `showreelUrl` to the official YouTube URL to show it on Home and Meet Ananya. Set `mediaKitUrl` to a public PDF URL to enable its download on the media kit.
 - Add a genuine studio photo and alt text, recording setup details, and optional equipment, workflow, philosophy and behind-the-scenes video before setting `studio.public` to `true`. That setting enables navigation and sitemap inclusion. The studio URL is accessible by direct link while unlisted.
 - `assets/site.js` holds the email address, channel links, RSS URL, shared navigation, footer, and audio player. If the public email changes, also update the static fallback addresses in `about.html`, `be-a-guest.html` and `work-with-me.html`.
-- Guest and partnership forms prepare a prefilled email draft using the existing contact address. The visitor sends it in their own email client. The site does not receive or store submissions and cannot confirm delivery. Each form also provides the direct address.
+- Guest and partnership forms send directly to `EMAIL` in `assets/site.js` through Resend. See [Contact forms](#contact-forms). When a form field changes, update both the page and `functions/_lib/inquiry.js`. Each form also provides the direct address.
 - `assets/site.css` holds the palette, typography, responsive layouts and component styles.
 
 ## Preview and verify
@@ -76,7 +76,7 @@ All files under `assets/` are public, and `/feed` continues to pass through the 
 
 ## Optional analytics
 
-The site requests no analytics script until the Pages environment has a `SHOW_ANALYTICS` Analytics Engine binding. A binding writes aggregate event names and permitted route, inquiry-type or platform values. It uses no cookies or visitor identifiers. The endpoint honors GPC and DNT. It drops cross-origin browser requests and excludes URL queries, search text and inquiry content from the dataset. Audio and video signals represent observed interaction. YouTube playback completion and email delivery are outside these measurements. The aggregate counts are directional and may include repeat visits or automated traffic.
+The site requests no analytics script until the Pages environment has a `SHOW_ANALYTICS` Analytics Engine binding. A binding writes aggregate event names and permitted route, inquiry-type or platform values. It uses no cookies or visitor identifiers. The endpoint honors GPC and DNT. It drops cross-origin browser requests and excludes URL queries, search text and inquiry content from the dataset. Audio and video signals represent observed interaction. `inquiry_sent` records that Resend accepted an inquiry. YouTube playback completion and final email delivery are outside these measurements. The aggregate counts are directional and may include repeat visits or automated traffic.
 
 Check the current [Analytics Engine pricing](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) and [Pages binding setup](https://developers.cloudflare.com/pages/functions/bindings/#analytics-engine) before enabling it. This change provisions no services. To report aggregate interview views from a dataset named `show_events`, for example:
 
@@ -90,7 +90,7 @@ ORDER BY views DESC
 
 ## Private dashboard and inquiry architecture
 
-The current Pages project has server-side functions for public rendering. The repository has no private database binding, verified admin identity configuration or outbound notification transport. Guest and partnership inquiries therefore use the clearly labeled email-draft workflow and display the public contact address. The web app stores no inquiry content and cannot confirm delivery.
+The current Pages project has server-side functions for public rendering. The repository has no verified admin identity configuration. Guest and partnership inquiries are emailed through Resend (see [Contact forms](#contact-forms)). The web app stores no inquiry content.
 
 Keep the public Pages project and RSS publishing workflow. The newsletter uses its own optional database. Choose an account and retention policy before adding private dashboard storage. Cloudflare D1 is a candidate for relational storage. Consider R2 for binary covers with separate private staging and public copies. A verified identity provider such as Cloudflare Access should protect both `/admin/*` and `/api/admin/*` on every hostname, including preview and the default Pages domain. Validate issuer, audience, signature and expiry at the application boundary and check editor privileges on every read and write. Fail closed when any binding or authentication setting is missing. Use `Cache-Control: private, no-store` for previews and admin responses and protect state-changing requests against CSRF.
 
@@ -118,10 +118,67 @@ The repository audit found a buildless HTML/CSS/JavaScript site, Cloudflare Page
 | A | RSS GUID identity, optional metadata, public visibility and curated data in `assets/editorial.js`, `assets/episodes.js` and `assets/discovery.js`. | The fetched public feed contained 50 eligible interviews with unique identifiers and slugs. Public visibility filtering passed fixture checks. Continue adding verified metadata as interviews publish. |
 | B | Calculated homepage figures and conditional previews in `index.html` and `assets/home.js`. Chronological archives and dedicated profession routes in `functions/interviews/` and `functions/_lib/interview-archive.js`. Article enhancements in `functions/interviews/[slug].js` and `assets/episode.js`. | All 50 article routes rendered with canonical URLs in the public-feed snapshot test. All eight profession-led collections have members in the public-feed snapshot. Chrome verified category navigation and archive rendering. Transcript markup and timestamp wiring accept supplied rows. The archive still needs approved transcripts and guest assets where missing. |
 | C | Editorial discovery cards in `assets/collections.js`, presenter profile and timeline in `about.html`, `the-show.html`, `assets/print.js` and `functions/the-journey.js`. Studio support in `functions/the-studio.js`. | The profile can receive a verified showreel. The studio can receive genuine production photos and details. |
-| D | Print-ready media kit in `functions/media-kit.js`, partnership page in `work-with-me.html`, and expanded guest categories in `be-a-guest.html` and `assets/inquiry.js`. | Chrome generated a PDF and confirmed print controls and chrome were suppressed in print. Inquiries still go through the visitor's email client. Audience statistics, a downloadable PDF and delivery infrastructure require approved inputs. |
+| D | Print-ready media kit in `functions/media-kit.js`, partnership page in `work-with-me.html`, and expanded guest categories in `be-a-guest.html` and `assets/inquiry.js`. | Chrome generated a PDF and confirmed print controls and chrome were suppressed in print. Inquiries are now emailed through Resend. Audience statistics, a downloadable PDF and delivery infrastructure require approved inputs. |
 | E | Private administration, inquiry and relationship management design in this README. | Dashboard implementation, role verification, storage and end-to-end notification delivery remain pending. No admin route is exposed. Next phase is to select and configure the private bindings in a preview environment, then implement and verify the protected workflow. |
 | F | Responsive styles, focus and print presentation in `assets/site.css`, navigation in `assets/site.js`, optional analytics in `assets/analytics.js`, `functions/analytics.js`, `functions/_lib/analytics.js` and `functions/_middleware.js`, and new sitemap entries in `functions/sitemap.xml.js`. | Wrangler compiled locally. Route smoke tests, syntax checks and `git diff --check` passed. Chrome checked six routes at 320, 390, 768, 1120 and 1440 pixels, with no horizontal overflow. Also checked Escape navigation, accessible filter names and video activation. Analytics remained inactive without a binding. A mocked binding verified event allowlists and privacy signaling. Final warm local fixture runs observed roughly 2–8 ms successful document TTFB and 13–39 ms browser load events. These are loopback smoke timings. A full WCAG audit, production performance measurements and a live analytics test remain open. |
 
+
+## Contact forms
+
+Be a Guest and Work With Me post to `functions/api/inquiry.js`. It validates the fields, verifies Turnstile, applies rate limits and sends one transactional email. The visitor sees the success message only after Resend returns an email ID.
+
+| Setting | Value |
+| --- | --- |
+| From | `The Ananya Subramanian Show <inquiries@updates.theananyashow.com>` |
+| To | `EMAIL` in `assets/site.js` |
+| Reply-To | The address the visitor entered |
+| Subject | `Guest inquiry from <name>` or `Partnership inquiry from <name>` |
+
+The endpoint uses settings that already exist in production: `RESEND_API_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `NEWSLETTER_RATE_SECRET` (at least 32 characters) and the `NEWSLETTER_DB` D1 binding. It works with both newsletter flags set to `false` and never adds a contact, segment member or broadcast.
+
+**Checks, in order.** Only a request that passes all of them reaches Resend's send endpoint:
+
+1. The request comes from a page on `https://theananyashow.com`. The other domains redirect there, and `pages.dev` addresses are refused.
+2. The hidden honeypot field is present and empty.
+3. Every field passes server validation.
+4. Turnstile confirms an unused token with the expected hostname and the `inquiry` action.
+5. One D1 transaction checks every limit and claims a place, so simultaneous requests cannot exceed a cap.
+
+| Optional Pages variable | Default | Limit |
+| --- | --- | --- |
+| `INQUIRY_IP_HOURLY_LIMIT` | 5 | Submissions per IP address (per /64 network for IPv6) in a rolling hour |
+| `INQUIRY_EMAIL_HOURLY_LIMIT` | 3 | Submissions per visitor email in a rolling hour |
+| `INQUIRY_DUPLICATE_MINUTES` | 10 | Period in which an identical inquiry is refused |
+| `INQUIRY_DAILY_LIMIT` | 80 | Emails per UTC day |
+| `INQUIRY_MONTHLY_LIMIT` | 2500 | Emails per UTC calendar month |
+
+The daily and monthly limits also apply to the whole Resend account. Before each send the endpoint reads Resend's usage, and the forms pause once all email on the account, sent or received, reaches the limit. This needs a full-access API key. With a sending-only key, or if the usage check fails, the forms count only their own email and Resend enforces its own quota. Setting a limit to `0` pauses the forms. Visitors see the direct email address whenever a form is unavailable. Nothing here sends alerts or changes the Resend plan.
+
+`inquiry_submissions` stores keyed hashes, a status and a time. It holds no names, addresses or messages. Hashes are cleared after an hour, or after the duplicate period if that is longer. Rows are deleted after the month ends. Cleanup runs when someone opens or submits a form. A refused email gives its place back. An uncertain one keeps it. To see this month's counts:
+
+```sh
+npx wrangler d1 execute ananya-show-newsletter --remote --command "SELECT date(created_at,'unixepoch') AS day, status, COUNT(*) AS total FROM inquiry_submissions GROUP BY day, status"
+```
+
+**Before the first deployment**, create the table. The forms show an error with the direct email address until it exists.
+
+```sh
+npx wrangler d1 execute ananya-show-newsletter --remote --file migrations/0003_inquiries.sql
+```
+
+Run `node tests/inquiry.mjs` for the automated checks, which send no email. To send a real email from your computer:
+
+1. Create an ignored `.dev.vars` containing a Resend key and Cloudflare's public Turnstile test keys. The endpoint accepts test keys only on localhost.
+
+   ```ini
+   RESEND_API_KEY=re_your_key
+   TURNSTILE_SITE_KEY=1x00000000000000000000AA
+   TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+   NEWSLETTER_RATE_SECRET=any_random_text_of_at_least_32_characters
+   ```
+
+2. Follow the local D1 steps [below](#2-test-locally-then-deploy-with-sending-disabled), also applying `migrations/0003_inquiries.sql`, and start the local site.
+3. Submit a form using an address other than the recipient inbox. In Gmail, open the message and click **Reply**. The To field should show the address you entered.
 
 ## New interview email subscriptions
 

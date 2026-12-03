@@ -9,7 +9,7 @@ const rules = {
   video_start: (value) => interview.test(value),
   audio_play: (value) => interview.test(value),
   outbound: (value) => platforms.has(value),
-  draft_open: (value) => ['Guest', 'Partnership'].includes(value),
+  inquiry_sent: (value) => ['Guest', 'Partnership'].includes(value),
 };
 
 export function onRequestPost({ request, env }) {

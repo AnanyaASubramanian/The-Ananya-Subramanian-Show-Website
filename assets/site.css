@@ -354,7 +354,9 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
   border-radius: 3px; background: var(--card); color: var(--ink); font: 400 1rem/1.4 var(--sans);
 }
 .field textarea { resize: vertical; }
+.inquiry-challenge:not(:empty) { margin-bottom: 15px; }
 .inquiry-status:not(:empty) { margin-top: 10px; }
+.inquiry-status--error { color: #9b2c1f; }
 .inquiry-status, .inquiry .editorial-copy { overflow-wrap: anywhere; }
 .video-frame { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; background: var(--ink); }
 [data-showreel] .video-frame { margin-top: 24px; }
