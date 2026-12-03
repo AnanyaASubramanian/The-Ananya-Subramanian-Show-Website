@@ -19,10 +19,10 @@ export const legacyCollections = {
 };
 
 export const journey = [
-  { label: '2011', title: 'From the NFL to cricket', text: 'The NFL was Ananya’s first love. Watching MS Dhoni hit the winning six for India in the Cricket World Cup opened up a second sport to follow.' },
-  { label: '2024', title: 'The American cricket story', text: 'The USA’s Super Over win against Pakistan at the T20 World Cup sparked Ananya’s curiosity about American cricket.' },
-  { label: 'Early interviews', title: 'Founding Yorker', text: 'Ananya started Yorker to ask cricketers where they came from and what the game had given them.' },
-  { label: 'The show evolves', title: 'The Ananya Subramanian Show', text: 'Those interviews became a platform for long-form conversations about the experiences that shape people in sport.' },
+  { label: '2011', title: 'A sports fan from Texas', text: 'Ananya grew up in Texas with the NFL as her first love. In 2011, she watched the Cricket World Cup with her family and saw MS Dhoni hit the six that brought India the trophy.' },
+  { label: '2024', title: 'Cricket, rediscovered', text: 'After drifting away from cricket, Ananya watched the USA defeat Pakistan at the T20 World Cup. It reignited her interest in the game and its growing presence in America.' },
+  { label: 'Early interviews', title: 'Founding Yorker', text: 'Ananya entered sports media through solo cricket analysis, then discovered that what truly excited her was meaningful conversation and the human stories behind the athletes.' },
+  { label: 'The show evolves', title: 'The Ananya Subramanian Show', text: 'What began as Yorker became a platform for long-form conversations about the experiences that shape people in sport.' },
   { label: '2027 goal', title: 'Multi-sport expansion', text: 'Bring the same long-form interviewing approach to more sports and connect with guests across borders.' },
 ];
 export const studio = {
