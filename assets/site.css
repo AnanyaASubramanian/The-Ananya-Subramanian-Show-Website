@@ -286,6 +286,14 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
   display: grid; justify-items: start; gap: clamp(12px, 2vw, 22px);
   background: var(--ink); color: var(--paper); padding: clamp(24px, 6vw, 84px);
 }
+.editorial-banner--compact { padding-block: clamp(28px, 4vw, 52px); }
+.editorial-banner--compact .cta-row { flex-wrap: nowrap; align-items: stretch; }
+.editorial-banner--compact .direct-email { margin-top: 0; }
+@media (max-width: 380px) {
+  .editorial-banner--compact .cta-row { gap: 8px; }
+  .editorial-banner--compact .cta-row .btn { padding-inline: 8px; font-size: 14px; white-space: nowrap; }
+  .editorial-banner--compact .direct-email { font-size: 14px; }
+}
 .editorial-banner .page-title { max-width: 16ch; font-size: clamp(42px, 7.5vw, 96px); line-height: 1; }
 .editorial-banner .h2 { max-width: 21ch; line-height: 1.08; }
 .editorial-banner .eyebrow, .masthead .eyebrow { color: var(--accent); }
