@@ -275,6 +275,8 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
 .editorial-section .section-head { margin-bottom: clamp(17px, 3vw, 28px); }
 .editorial-copy { display: grid; gap: 1em; justify-items: start; overflow-wrap: anywhere; }
 .editorial-copy p { max-width: 62ch; color: var(--muted); }
+.editorial-copy--story { gap: 1.35em; }
+.editorial-copy--story p { line-height: 1.65; text-wrap: pretty; }
 .editorial-split, .presenter-panel { display: grid; gap: clamp(20px, 5vw, 72px); align-items: start; }
 .presenter-panel { align-items: center; }
 .presenter-panel .portrait { width: 100%; height: auto; max-height: 600px; object-fit: cover; object-position: center 45%; }
