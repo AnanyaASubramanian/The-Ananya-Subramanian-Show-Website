@@ -166,6 +166,8 @@ npx wrangler d1 execute ananya-show-newsletter --remote --command "SELECT date(c
 npx wrangler d1 execute ananya-show-newsletter --remote --file migrations/0003_inquiries.sql
 ```
 
+After editing `assets/inquiry.js`, update its `?v=` version in both pages. `node tests/inquiry.mjs` fails and prints the new value until you do. The live domain lets browsers keep scripts for four hours, so without a new version returning visitors run the old script against the new form.
+
 Run `node tests/inquiry.mjs` for the automated checks, which send no email. To send a real email from your computer:
 
 1. Create an ignored `.dev.vars` containing a Resend key and Cloudflare's public Turnstile test keys. The endpoint accepts test keys only on localhost.

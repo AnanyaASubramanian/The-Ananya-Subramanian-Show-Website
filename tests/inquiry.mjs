@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { readFile } from 'node:fs/promises';
 import { onRequestGet, onRequestPost } from '../functions/api/inquiry.js';
@@ -100,10 +101,12 @@ const fill = (count, status, at) => sqlite.prepare(`WITH RECURSIVE n(i) AS (SELE
 
 // Public configuration exposes only the site key, on the canonical site.
 defaults();
-const open = (base, settings = env) => onRequestGet({ env: settings, request: new Request(base + '/api/inquiry'), waitUntil() {} });
-assert.deepEqual(await open(origin).json(), { siteKey: 'public-site' });
-assert.equal(open('https://abc.the-ananya-subramanian-show-website.pages.dev').status, 503);
-assert.equal(open(origin, {}).status, 503);
+const open = (base, settings = env) => onRequestGet({ env: settings, request: new Request(base + '/api/inquiry') });
+assert.deepEqual(await (await open(origin)).json(), { siteKey: 'public-site' });
+assert.equal((await open('https://abc.the-ananya-subramanian-show-website.pages.dev')).status, 503);
+assert.equal((await open(origin, {})).status, 503);
+// A missing migration is reported when the form opens, before anyone fills it in.
+assert.equal((await open(origin, { ...env, NEWSLETTER_DB: { ...env.NEWSLETTER_DB, batch: async () => { throw new Error('no such table'); } } })).status, 503);
 
 // Legitimate submissions, Reply-To and fixed addresses.
 assert.deepEqual(await submit(), { status: 200, message: success });
@@ -295,7 +298,7 @@ defaults();
 await submit();
 const [row] = rows();
 for (const key of ['visitor_hash', 'sender_hash', 'content_hash']) assert.match(row[key], /^[0-9a-f]{64}$/);
-const cleanup = async () => { let task; onRequestGet({ env, request: new Request(origin + '/api/inquiry'), waitUntil: (promise) => { task = promise; } }); await task; };
+const cleanup = () => open(origin);
 now += 3599e3;
 await cleanup();
 assert(rows()[0].visitor_hash);
@@ -310,9 +313,15 @@ assert(logs.length && !/Jane|example\.com|192\.0\.2|First line|private-|token-/.
 Object.assign(console, realConsole);
 Date.now = realNow;
 
+// Browsers keep scripts for hours. The version in the page must change with the script,
+// or returning visitors run an old script against a new form and the button does nothing.
+const script = await readFile(new URL('../assets/inquiry.js', import.meta.url));
+const version = createHash('sha256').update(script).digest('hex').slice(0, 8);
+
 // The server's field rules match the two forms.
 for (const [file, type] of [['be-a-guest.html', 'Guest'], ['work-with-me.html', 'Partnership']]) {
   const html = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+  assert(html.includes(`src="/assets/inquiry.js?v=${version}"`), `Update the script address in ${file} to /assets/inquiry.js?v=${version}`);
   const source = type === 'Guest' ? guest : partner;
   const names = [...html.matchAll(/<(?:input|select|textarea)[^>]* name="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(names, [...Object.keys(source), 'trap']);
