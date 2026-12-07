@@ -14,7 +14,7 @@ function internalFile(pathname) {
   let path;
   try { path = decodeURIComponent(pathname); } catch { return true; }
   path = path.replace(/[\\/]+/g, '/').toLowerCase();
-  return /\/\.(?!well-known\/)/.test(path) || /^\/(?:functions|migrations|tests|workers|node_modules)(?:\/|$)/.test(path) || path.endsWith('.md');
+  return /\/\.(?!well-known\/)/.test(path) || /^\/(?:functions|migrations|scripts|tests|workers|node_modules)(?:\/|$)/.test(path) || path.endsWith('.md');
 }
 
 export async function onRequest(context) {

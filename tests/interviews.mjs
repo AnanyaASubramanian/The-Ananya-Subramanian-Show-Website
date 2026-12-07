@@ -5,7 +5,8 @@ import { onRequestGet as archive } from '../functions/interviews/index.js';
 import { onRequestGet as interview } from '../functions/interviews/[slug].js';
 import { getEpisodes } from '../functions/_lib/feed.js';
 import { editorialCollections, relatedInterviews } from '../assets/discovery.js';
-import { guestProfiles } from '../assets/guest-profiles.js';
+import { guestProfessions, guestProfiles } from '../assets/guest-profiles.js';
+import { roleTerms } from '../assets/guest-classification.js';
 import { declaredRoles, tileHTML } from '../assets/episodes.js';
 import { searchText } from '../assets/interview-search.js';
 
@@ -20,6 +21,8 @@ globalThis.fetch = async () => new Response(feed);
 const episodes = await getEpisodes({});
 const collections = editorialCollections(episodes);
 assert.equal(episodes.length, guids.length + 1);
+assert.deepEqual(Object.keys(roleTerms).sort(), [...guestProfessions].sort());
+assert.deepEqual([...new Set(collections.flatMap(({ roles }) => roles))].sort(), [...guestProfessions].sort());
 
 const html = await (await archive({ env: {} })).text();
 const cards = html.split('<div class="result" ').slice(1).map((card) => ({
@@ -112,6 +115,72 @@ assert.equal(new Set(site.list.map(({ interviewSlug }) => interviewSlug)).size, 
 for (const [guid, { sameAs, roles }] of Object.entries(guestProfiles)) {
   if (sameAs) assert.ok(guestProfiles[sameAs]?.roles && !roles, `${guid} must point to a full guest record`);
 }
+
+// A fresh feed import classifies explicit role credits across all eight categories.
+const guest = 'Maya Stone';
+const examples = [
+  ['USA Cricket | Maya Stone', 'Maya Stone is a cricketer.', ['athletes']],
+  ['A New Approach | Maya Stone', 'Maya Stone works as a batting coach and mentor.', ['coaches']],
+  ['Behind the Mic | Maya Stone', 'Maya Stone is a sports anchor and commentator.', ['presenters']],
+  ['Making Media | Maya Stone', 'Maya Stone, a digital content creator and podcast host, joins us.', ['creators']],
+  ['Match Day | Maya Stone', 'Maya Stone is a sports journalist and performance analyst.', ['journalists-analysts']],
+  ['Building a Club | Maya Stone', 'Maya Stone, co-founder of a club and an entrepreneur, joins us.', ['founders']],
+  ['Building a Team | Maya Stone', 'Maya Stone serves as a sporting director and team owner.', ['leadership']],
+  ['Injury Recovery | Maya Stone', 'Maya Stone is a licensed physical therapist.', ['sports-industry-professionals']],
+  ['Life as an International Cricket Physio | Maya Stone', 'Notes.', ['sports-industry-professionals']],
+  ['Life as a Physiotherapist with Maya Stone', 'Notes.', ['sports-industry-professionals']],
+  ['A Career in Physiotherapy | Maya Stone', 'Notes.', ['sports-industry-professionals']],
+  ['Working in Rehab | Maya Stone', 'Maya Stone works in sports physiotherapy.', ['sports-industry-professionals']],
+  ['A Career in Sport | Maya Stone', 'I sit down with Maya Stone, a sports physio and coach.', ['coaches', 'sports-industry-professionals']],
+  ['Injury Recovery | Maya Stone', 'A discussion of physiotherapy, sports psychologists and physical therapists.', []],
+  ['Injury Recovery | Maya Stone', 'Maya Stone thanks her coach and physical therapist.', []],
+  ['Injury Recovery | Maya Stone', 'Maya Stone is a physiotherapist’s patient.', []],
+];
+for (const [title, notes, expected] of examples) {
+  site = await published(entry('automatic', title, notes));
+  assert.equal(site.get('automatic').guest, guest);
+  assert.deepEqual(site.categories(site.get('automatic')), expected, notes);
+  assert.equal(Boolean(site.get('automatic').classificationReview), !expected.length, notes);
+}
+for (const term of ['physiotherapist', 'sports physiotherapist', 'physical therapist', 'sports physio', 'physiotherapy']) {
+  assert.deepEqual(declaredRoles(`Guest role: ${term}`), ['Sports Physiotherapist']);
+}
+site = await published(entry('secondary', 'Recovery | Asha Verma', 'Asha Verma is a physical therapist.')
+  .replace('<description>', '<content:encoded>Listen now.</content:encoded><description>'));
+assert.deepEqual(site.categories(site.get('secondary')), ['sports-industry-professionals']);
+
+site = await published(
+  entry('inferred', 'A New Approach | Maya Stone', 'Maya Stone is a coach.', { date: day(-1) }),
+  entry('again', 'A New Day | Maya Stone', 'Notes'),
+  entry('scheduled', 'A Future Chat | Maya Stone', 'Guest roles: Coach', { date: day(2) }),
+);
+assert.deepEqual(site.categories(site.get('again')), []);
+assert.ok(site.get('again').classificationReview);
+
+site = await published(
+  entry('conflict-a', 'A New Approach | Maya Stone', 'Guest roles: Coach', { date: day(-2) }),
+  entry('conflict-b', 'A New Day | Maya Stone', 'Guest roles: Physical Therapist', { date: day(-1) }),
+  entry('unresolved', 'Another Chat | Maya Stone', 'Notes'),
+);
+assert.deepEqual(site.categories(site.get('unresolved')), []);
+assert.equal(site.get('unresolved').classificationReview, 'Conflicting returning-guest records');
+
+const industry = 'sports-industry-professionals';
+const jaimin = '428a1cbc-75e5-4d0c-a7d9-3815d549a77e';
+const title = 'Behind the Game: Life as an International Cricket Physio | Jaimin Pandya';
+const notes = '<p>I sit down with Jaimin Pandya, a sports physiotherapist who has worked at the international level with USA Cricket.</p>';
+site = await published(entry(jaimin, title, notes));
+assert.deepEqual(site.categories(site.get(jaimin)), [industry]);
+site = await published(entry('physio-without-profile', title, notes));
+assert.deepEqual(site.categories(site.get('physio-without-profile')), [industry]);
+const jaiminPath = `/interviews/${site.get('physio-without-profile').interviewSlug}`;
+const searchPage = await (await archive({ env: {} })).text();
+const jaiminCard = searchPage.split('<div class="result" ').find((card) => card.includes(`href="${jaiminPath}"`));
+assert.match(jaiminCard, /data-search-text="[^"]*sports physiotherapist/);
+assert.match(jaiminCard, /href="\/interviews\/sports-industry-professionals">Sports Industry Professionals/);
+const industryPage = await interview({ params: { slug: industry }, env: {} });
+assert.equal(industryPage.status, 200);
+assert.ok((await industryPage.text()).includes(`href="${jaiminPath}"`));
 
 // Every card says Explore Interview and opens its own page, with or without a video.
 site = await published(entry('video', 'On Video | Asha Verma', 'https://www.youtube.com/watch?v=RFZ9VznT3HQ'), entry('audio', 'On Audio | Maya Stone', 'https://www.youtube.com/@TheAnanyaSubramanianShow'));
