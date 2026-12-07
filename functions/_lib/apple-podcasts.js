@@ -2,7 +2,7 @@
 // Published episodes are listed here by RSS GUID, so their pages never wait for Apple.
 // Newer ones are matched by GUID through Apple's free lookup, which covers the latest 200 episodes.
 import { APPLE_PODCASTS_URL } from '../../assets/site.js';
-import { TTL } from './feed.js';
+import { fetchCatalog, titleKey } from './platform-catalog.js';
 
 const knownEpisodes = {
   '428a1cbc-75e5-4d0c-a7d9-3815d549a77e': 1000806083662, // Jaimin Pandya
@@ -59,21 +59,29 @@ const knownEpisodes = {
   'fcdb33f5-f152-4e8b-9579-0fd2bbe6cf87': 1000745820156, // Dipak Nair
 };
 
-export async function appleEpisodeUrl(guid) {
+function publicEpisodeId(html, episode, show) {
+  const schema = html.match(/<script\b(?=[^>]*\btype=["']application\/ld\+json["'])(?=[^>]*\bid=(?:["']schema:show["']|schema:show(?=\s|>)))[^>]*>([\s\S]*?)<\/script>/i);
+  const title = titleKey(episode.title);
+  if (!schema || !title || !episode.date) return null;
+  const matches = JSON.parse(schema[1]).workExample?.filter((item) =>
+    titleKey(item.name) === title && Math.abs(Date.parse(item.datePublished) - episode.date.getTime()) < 2 * 864e5);
+  if (matches?.length !== 1 || !URL.canParse(matches[0].url)) return null;
+  const url = new URL(matches[0].url);
+  if (url.origin !== 'https://podcasts.apple.com' || !url.pathname.endsWith(`/id${show}`)) return null;
+  return Number(url.searchParams.get('i')) || null;
+}
+
+export async function appleEpisodeUrl(episode) {
   const show = APPLE_PODCASTS_URL.match(/\/id(\d+)/)?.[1];
   if (!show) return '';
-  let id = knownEpisodes[guid];
+  let id = knownEpisodes[episode.guid];
   if (!id) {
-    try {
-      const res = await fetch(`https://itunes.apple.com/lookup?id=${show}&entity=podcastEpisode&limit=200`, {
-        signal: AbortSignal.timeout(2500),
-        cf: { cacheTtlByStatus: { '200-299': TTL, '300-599': 0 }, cacheEverything: true },
-      });
-      if (!res.ok) throw new Error(`Apple lookup ${res.status}`);
-      id = (await res.json()).results?.find((item) => item.episodeGuid === guid)?.trackId;
-    } catch (err) {
-      console.error('Apple Podcasts link unavailable:', err.message);
+    id = await fetchCatalog(`https://itunes.apple.com/lookup?id=${show}&entity=podcastEpisode&limit=200&country=us`,
+      async (res) => (await res.json()).results?.find((item) => episode.sourceGuid && item.episodeGuid === episode.sourceGuid)?.trackId,
+      'application/json');
+    if (!Number.isSafeInteger(id)) {
+      id = await fetchCatalog(APPLE_PODCASTS_URL, async (res) => publicEpisodeId(await res.text(), episode, show), 'text/html');
     }
   }
-  return Number.isSafeInteger(id) ? `${APPLE_PODCASTS_URL}?i=${id}` : '';
+  return Number.isSafeInteger(id) && id > 0 ? `${APPLE_PODCASTS_URL}?i=${id}` : '';
 }
