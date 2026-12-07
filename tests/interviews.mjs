@@ -204,6 +204,13 @@ assert.match(await mainOf('maya-stone'), /id1820471552\?i=1000123"[^>]*>Apple Po
 assert.doesNotMatch(await mainOf('asha-verma'), /Apple Podcasts/);
 apple(() => new Response('', { status: 503 }));
 assert.doesNotMatch(await mainOf('maya-stone'), /Apple Podcasts/);
+await published(entry(jaimin, title, notes));
+const rssOnly = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  assert.ok(!String(url).startsWith('https://itunes.apple.com/'), 'A verified Apple episode ID should not need a live lookup');
+  return rssOnly(url);
+};
+assert.match(await mainOf('jaimin-pandya'), /id1820471552\?i=1000806083662"[^>]*>Apple Podcasts/);
 const maya = (notes) => entry('audio', 'On Audio | Maya Stone', notes).replace('<guid>', `<link>${spotify}</link><guid>`);
 await published(maya('Notes'));
 assert.ok((await mainOf('maya-stone')).includes(`href="${spotify}"`));

@@ -5,6 +5,7 @@ import { APPLE_PODCASTS_URL } from '../../assets/site.js';
 import { TTL } from './feed.js';
 
 const knownEpisodes = {
+  '428a1cbc-75e5-4d0c-a7d9-3815d549a77e': 1000806083662, // Jaimin Pandya
   '064b6a90-39c2-417f-8573-a28e02dca386': 1000804616555, // Uzma Iftikhar
   'a521aaf4-0c0a-4771-9fb3-321c6f15b195': 1000804439315, // Rushil Ugarkar
   'ddad01f4-f1b9-4bd6-b64d-9d8cfa2a8e3f': 1000803821240, // Lloyd Jodah
