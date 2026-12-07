@@ -3,6 +3,8 @@
 // episode gets a real page with its own title, description and link preview.
 import { getEpisodes } from '../_lib/feed.js';
 import { appleEpisodeUrl } from '../_lib/apple-podcasts.js';
+import { episodePlatforms } from '../_lib/platform-catalog.js';
+import { youtubeEpisodeUrl } from '../_lib/youtube-episodes.js';
 import { renderPage, messagePage } from '../_lib/page.js';
 import {
   esc, join, formatDate, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
@@ -50,7 +52,17 @@ export async function onRequestGet({ params, env }) {
   const more = relatedInterviews(ep, episodes);
 
   const meta = join(...ep.sports, ep.num != null ? `Episode ${ep.num}` : '', formatDate(ep.date), ep.minutes ? `${ep.minutes} min` : '');
-  const fullVideo = [videoUrl, ep.youtube].find(youtubeEmbedUrl);
+  // A direct episode link from RSS or editorial metadata takes precedence.
+  const episodeLink = (host, pattern) => [podcastUrl, ep.link].find((url) => URL.canParse(url || '')
+    && new URL(url).protocol === 'https:' && new URL(url).hostname.endsWith(host) && pattern.test(url));
+  const spotify = episodeLink('.spotify.com', /\/episodes?\/[^/]/);
+  const directApple = episodeLink('podcasts.apple.com', /[?&]i=\d/);
+  const directVideo = [videoUrl, ep.youtube].find(youtubeEmbedUrl);
+  const discovered = await episodePlatforms(env?.NEWSLETTER_DB, ep.sourceGuid,
+    (saved) => directApple ? '' : saved || appleEpisodeUrl(ep),
+    (saved) => directVideo ? '' : saved || youtubeEpisodeUrl(ep));
+  const apple = directApple || discovered.apple;
+  const fullVideo = directVideo || discovered.youtube;
   const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`, { deferred: true });
   const clipEmbeds = (clips || []).map((url, i) => videoEmbed(url, `${ep.guest} interview clip ${i + 1}`)).filter(Boolean);
   const ytLabel = `Watch this episode with ${ep.guest} on YouTube`;
@@ -62,11 +74,6 @@ export async function onRequestGet({ params, env }) {
     const label = timed ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
     return `<li>${timed ? `<button type="button" class="btn btn--outline btn--sm" aria-label="Play from ${label}" data-seek="${seconds}" hidden>${label}</button>` : ''} ${esc(text)}</li>`;
   }).join('');
-  // Each button needs this episode's own link: never a show, channel or search page.
-  const episodeLink = (host, pattern) => [podcastUrl, ep.link].find((url) => URL.canParse(url || '')
-    && new URL(url).protocol === 'https:' && new URL(url).hostname.endsWith(host) && pattern.test(url));
-  const spotify = episodeLink('.spotify.com', /\/episodes?\/[^/]/);
-  const apple = episodeLink('podcasts.apple.com', /[?&]i=\d/) || await appleEpisodeUrl(ep.guid);
   const listen = [
     spotify && ['Spotify', spotify, `Listen to ${ep.guest} on Spotify`],
     apple && ['Apple Podcasts', apple, `Listen to ${ep.guest} on Apple Podcasts`],

@@ -40,6 +40,10 @@ export const guestProfessions = [
 ];
 
 export const guestProfiles = {
+  // Jaimin Pandya
+  "428a1cbc-75e5-4d0c-a7d9-3815d549a77e": {
+    roles: ["Sports Physiotherapist"],
+  },
   // Uzma Iftikhar
   "064b6a90-39c2-417f-8573-a28e02dca386": {
     roles: ["Athlete", "Founder"],

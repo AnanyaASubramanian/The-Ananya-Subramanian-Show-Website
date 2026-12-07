@@ -79,3 +79,20 @@ Reviewed the 13 interviews previously grouped in the retired category against th
 | Wicket Wispers | Content Creators. Confirmed by Ananya on December 3, 2026. |
 | Los Angeles Lashings | Sports Leadership. Confirmed by Ananya on December 3, 2026. |
 | Crown Cricket Academy | Coaches & Mentors and Founders & Entrepreneurs. Confirmed by Ananya on December 3, 2026. |
+
+## Automatic classification audit, December 6, 2026
+
+Jaimin Pandya’s RSS notes identify him as a sports physiotherapist who has worked with USA Cricket. His GUID now has a confirmed Sports Physiotherapist role. The previous importer recognized that role in the category mapping but did not extract it from a title or biography.
+
+| Collection | Examples of explicit guest credits accepted on import |
+| --- | --- |
+| Athletes | Cricketer, footballer, basketball player |
+| Coaches & Mentors | Batting coach, head coach, player mentor |
+| Presenters & Broadcasters | Sports anchor, radio jockey, match commentator |
+| Content Creators | Digital content creator, YouTuber, podcast host |
+| Journalists & Analysts | Sports reporter, performance analyst, cricket analyst |
+| Founders & Entrepreneurs | Co-founder, founder, sports entrepreneur |
+| Sports Leadership | Sports administrator, sporting director, franchise owner |
+| Sports Industry Professionals | Physiotherapist, physical therapist, sports physio, strength and conditioning coach, umpire |
+
+The importer assigns multiple supported roles when the guest credit provides them. Existing verified profiles and tags take precedence. Subject-only mentions, such as an episode about physiotherapy without a guest role, are insufficient. An explicit description of the guest working in physiotherapy is evidence for the category. Imports with no supported attribution or conflicting identity records appear in the review command described in the README.

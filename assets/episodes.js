@@ -8,7 +8,8 @@
    ========================================================================== */
 
 import { interviewDetails, interviewVideos } from './editorial.js';
-import { guestProfessions, guestProfiles } from './guest-profiles.js';
+import { guestProfiles } from './guest-profiles.js';
+import { declaredProfession, inferGuestRoles } from './guest-classification.js';
 
 export const LOGO = '/assets/logo.png';
 
@@ -213,7 +214,8 @@ export function parseFeed(xml) {
 
   return items.map((item, i) => {
     const title = htmlToText(tagText(item, 'title'), { keepUrls: true });
-    const html = tagText(item, 'content:encoded') || tagText(item, 'description') || tagText(item, 'itunes:summary');
+    const notes = ['content:encoded', 'description', 'itunes:summary'].map((name) => tagText(item, name)).filter(Boolean);
+    const html = notes[0] || '';
     const desc = htmlToText(html);
     const yt = (html.match(/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|live\/|shorts\/|embed\/)|youtu\.be\/)[\w\-?=&;.%]+/i) || [])[0];
     const seconds = durationToSeconds(tagText(item, 'itunes:duration'));
@@ -228,6 +230,7 @@ export function parseFeed(xml) {
       guest: displayGuest(title),
       html,
       text: desc,
+      notes: [...new Set(notes)],
       audio: tagAttr(item, 'enclosure', 'url'),
       episodeImage,
       image: episodeImage || chImg || LOGO,
@@ -243,17 +246,17 @@ export function parseFeed(xml) {
 }
 
 /* ---------- guest professions for new episodes ---------- */
-const professionKey = (s) => norm(s).replace(/&/g, 'and').replace(/[.\s]+$/, '').replace(/s$/, '');
-const professionNames = new Map(guestProfessions.map((name) => [professionKey(name), name]));
-
-// A line in the show notes such as "Guest roles: Athlete, Coach". Anything that
-// isn't in guestProfessions is ignored, so a typo can't create a new profession.
+// A line in the show notes such as "Guest roles: Athlete, Coach".
 export function declaredRoles(html) {
   const line = decodeEntities(html).match(/(?:^|[>\n])\s*guest roles?\s*:([\s\S]*?)(?:<\/(?:p|li|div|h\d)>|<br|\n|$)/i);
   if (!line) return [];
   const names = line[1].replace(/<[^>]*>/g, '').split(/[,;]/)
-    .flatMap((part) => (professionNames.has(professionKey(part)) ? part : part.split(/\s(?:and|&)\s/i)));
-  return [...new Set(names.map((name) => professionNames.get(professionKey(name))).filter(Boolean))];
+    .flatMap((part) => (declaredProfession(part) ? part : part.split(/\s(?:and|&)\s/i)));
+  return [...new Set(names.map(declaredProfession).filter(Boolean))];
+}
+
+function episodeDeclarations(ep) {
+  return (ep.notes ?? [ep.html]).flatMap(declaredRoles);
 }
 
 // A guest's record in guest-profiles.js. `sameAs` points a later interview to it.
@@ -269,31 +272,56 @@ function mentions(text, alias) {
   return new RegExp(`(?:^|[^\\p{L}\\p{N}])${words}(?:[^\\p{L}\\p{N}]|$)`, 'iu').test(text);
 }
 
-// The entry in guest-profiles.js always wins, then the show notes, then the confirmed
-// roles of a returning guest. Otherwise the guest stays unclassified: professions are
-// never guessed from the conversation.
-function classifyGuests(episodes) {
+// Resolve verified roles before inference. Inferred roles never become evidence
+// for a returning guest, and scheduled or unpublished entries cannot seed inheritance.
+function classifyGuests(episodes, now) {
   for (const ep of episodes) {
-    const roles = ep.details.roles ? [] : declaredRoles(ep.html);
+    if (ep.details.roles) continue;
+    const roles = [...new Set(episodeDeclarations(ep))];
     if (roles.length) ep.details = { ...ep.details, roles };
   }
-  const known = episodes.filter((ep) => ep.details.roles?.length)
-    .map(({ guest, guestId, details }) => ({ guest, guestId, key: nameKey(guest), fullName: /\s/.test(guest.trim()), aliases: details.aliases ?? [], details }));
+  const known = episodes.filter((ep) => isPublished(ep, now) && (ep.details.roles || ep.details.collectionTags?.length))
+    .map(({ guest, guestId, details, guid, title }) => ({
+      guest, guestId, guid, details, key: nameKey(guest), fullName: guest !== title && /\s/.test(guest.trim()),
+      aliases: details.aliases ?? [], editorial: Object.hasOwn(guestProfiles, guid),
+    }));
   for (const ep of episodes) {
     if (!ep.details.roles) {
-      const names = [nameKey(ep.guest), nameKey(ep.titleGuest)];
+      const names = [nameKey(ep.guest), nameKey(ep.titleGuest)].filter(Boolean);
       const text = `${ep.title} ${decodeEntities(ep.html)}`;
-      const match = known.find(({ key, fullName, aliases }) => (fullName && names.includes(key)) || aliases.some((alias) => names.includes(nameKey(alias))))
-        ?? known.find(({ key, aliases }) => names.includes(key) && aliases.some((alias) => mentions(text, alias)));
-      if (match) {
+      const matches = known.filter(({ guid, key, fullName, aliases }) => guid !== ep.guid && ((fullName && names.includes(key))
+        || aliases.some((alias) => names.includes(nameKey(alias)) || (names.includes(key) && mentions(text, alias)))));
+      // Prefer the editorial record when both it and a declaration match.
+      const editorial = matches.filter((candidate) => candidate.editorial);
+      const candidates = editorial.length ? editorial : matches;
+      // Repeated declarations can differ across appearances. A disagreement
+      // needs review instead of silently selecting whichever episode is newest.
+      const signatures = new Set(candidates.map(({ details }) => JSON.stringify([
+        [...(details.roles ?? [])].sort(), [...(details.collectionTags ?? [])].sort(),
+      ])));
+      if (signatures.size > 1 || (editorial.length && new Set(editorial.map(({ guestId }) => guestId)).size > 1)) {
+        ep.classificationReview = 'Conflicting returning-guest records';
+      } else if (candidates.length) {
+        const match = candidates[0];
         const { roles, collectionTags, aliases } = match.details;
-        ep.details = { collectionTags, aliases, ...ep.details, roles };
+        ep.details = { collectionTags, aliases, ...ep.details, roles: roles ?? [] };
         ep.guest = ep.details.name || match.guest;
         ep.guestId = match.guestId;
+      } else {
+        const roles = inferGuestRoles({
+          guest: ep.guest, title: ep.title, role: ep.details.role,
+          descriptions: (ep.notes ?? [ep.html]).map((notes) => htmlToText(notes)),
+        });
+        if (roles.length) ep.details = { ...ep.details, roles };
+        else ep.classificationReview = 'Guest profession needs confirmation';
       }
     }
     if (ep.details.roles?.length && !ep.details.role) ep.details = { ...ep.details, role: ep.details.roles.join(', ') };
   }
+}
+
+function isPublished(ep, now) {
+  return (ep.details.publicationStatus ?? 'published') === 'published' && (!ep.date || ep.date.getTime() <= now);
 }
 
 /* ---------- interviews-only filter, numbering and slugs ---------- */
@@ -315,7 +343,7 @@ export function interviewsOnly(episodes, settings) {
     if (showTitles.has(norm(ep.title))) return true;
     if (hideTitles.has(norm(ep.title))) return false;
     if (ep.feedNum != null && hideNums.has(ep.feedNum)) return false;
-    if (declaredRoles(ep.html).length) return true;
+    if (episodeDeclarations(ep).length) return true;
     if ((ep.minutes ?? 0) < EXCLUDE_WORDS_UNDER_MINUTES && wordRes.some((re) => re.test(ep.title))) return false;
     if (MIN_MINUTES > 0 && ep.minutes != null && ep.minutes < MIN_MINUTES) return false;
     return true;
@@ -352,9 +380,9 @@ export function interviewsOnly(episodes, settings) {
     ep.guest = profile.name || ep.guest;
     ep.guestId = profile.sameAs || ep.guid; // the same for every interview with one guest
   }
-  classifyGuests(kept);
-  for (const ep of kept) ep.alt = `${ep.guest} on ${SHOW_NAME}`;
   const now = Date.now();
+  classifyGuests(kept, now);
+  for (const ep of kept) ep.alt = `${ep.guest} on ${SHOW_NAME}`;
   return kept.filter((ep) => {
     const details = ep.details;
     ep.interviewId = ep.guid;
@@ -363,7 +391,7 @@ export function interviewsOnly(episodes, settings) {
     ep.sports = [...new Set((details.sports ?? [primarySport]).filter((sport) => typeof sport === 'string')
       .map((sport) => sport.trim()).filter(Boolean))];
     ep.publicationStatus = details.publicationStatus ?? 'published';
-    return ep.publicationStatus === 'published' && (!ep.date || ep.date.getTime() <= now);
+    return isPublished(ep, now);
   });
 }
 
