@@ -461,10 +461,11 @@ export function youtubeEmbedUrl(url) {
   return `https://www.youtube-nocookie.com/embed/${id}`;
 }
 
-export function videoEmbed(url, title, { deferred = false } = {}) {
+export function videoEmbed(url, title, { deferred = false, cover = '' } = {}) {
   const src = youtubeEmbedUrl(url);
   if (!src) return '';
   if (deferred) return `<div class="video-cover" data-video-src="${src}" data-video-title="${esc(title)}">
+    ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" decoding="async">` : ''}
     <a class="btn btn--outline-light" href="${esc(url)}" data-watch>Play interview video</a>
   </div>`;
   return `<iframe class="video-frame" src="${src}" title="${esc(title)}" width="640" height="360" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;

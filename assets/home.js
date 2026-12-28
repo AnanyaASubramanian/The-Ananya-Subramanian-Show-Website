@@ -66,6 +66,7 @@ if (latest) {
     }
 
     latest.querySelector('.tiles').innerHTML = episodes.slice(0, 4).map((ep) => tileHTML(ep)).join('');
+    latest.querySelector('.text-link').textContent = `View All ${episodes.length} Interviews`;
     latest.hidden = false;
   });
 }

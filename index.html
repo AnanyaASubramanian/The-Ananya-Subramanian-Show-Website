@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/site.css?v=2">
   <link rel="alternate" type="application/rss+xml" title="The Ananya Subramanian Show" href="/feed">
   <script type="module" src="/assets/site.js"></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "The Ananya Subramanian Show", "url": "https://theananyashow.com/"}, {"@type": "PodcastSeries", "name": "The Ananya Subramanian Show", "url": "https://theananyashow.com/", "webFeed": "https://theananyashow.com/feed", "author": {"@type": "Person", "name": "Ananya Subramanian", "url": "https://theananyashow.com/about"}}]}</script>
@@ -51,7 +51,7 @@
           <p class="masthead__description">In-depth conversations with athletes, coaches, presenters, creators and the people shaping sport.</p>
           <div class="cta-row">
             <a class="btn btn--accent" href="https://www.youtube.com/@TheAnanyaSubramanianShow" data-link="youtube">Watch the Show</a>
-            <a class="btn btn--outline-light" href="/about">Meet Ananya</a>
+            <a class="btn btn--outline-light" href="/be-a-guest">Be a Guest</a>
           </div>
         </div>
         <figure class="masthead__image">
@@ -61,11 +61,19 @@
         </figure>
       </div>
     </section>
-    <section class="editorial-shell homepage-milestone" aria-labelledby="milestone-title">
-      <p class="eyebrow">The Journey So Far</p>
-      <h2 class="h2" id="milestone-title">Every Interview. A New Story.</h2>
-      <p class="homepage-milestone__subtitle">Connecting with the people who make sport extraordinary.</p>
-      <p class="homepage-milestone__closing">And we're just getting started.</p>
+    <section class="editorial-shell past-guests" aria-labelledby="past-guests-title">
+      <div class="past-guests__intro">
+        <h2 class="h2" id="past-guests-title">Every Interview. A New Story.</h2>
+        <p>Athletes who have shared theirs on the show.</p>
+      </div>
+      <ul class="past-guests__list">
+        <li><a href="/interviews/bipul-sharma"><strong>Bipul Sharma</strong><span>IPL champion</span></a></li>
+        <li><a href="/interviews/harmeet-singh"><strong>Harmeet Singh</strong><span>USA cricketer and 2012 Under-19 World Cup champion</span></a></li>
+        <li><a href="/interviews/rushil-ugarkar"><strong>Rushil Ugarkar</strong><span>USA cricketer and Major League Cricket champion</span></a></li>
+        <li><a href="/interviews/shadley-van-schalkwyk"><strong>Shadley van Schalkwyk</strong><span>USA international cricketer</span></a></li>
+        <li><a href="/interviews/sindhu-sriharsha"><strong>Sindhu Sriharsha</strong><span>Former USA women's captain</span></a></li>
+        <li><a href="/interviews/aditi-chudasama"><strong>Aditi Chudasama</strong><span>USA women's captain at the time of the interview</span></a></li>
+      </ul>
     </section>
 
     <div class="editorial-shell editorial-flow">
@@ -91,14 +99,22 @@
         <h2 class="h2" id="upcoming-title">Upcoming Interviews</h2><ul class="guest-steps"></ul>
       </section>
 
-      <section class="editorial-section presenter-panel" aria-labelledby="presenter-title">
-        <img class="portrait" src="/assets/ananya-600.webp" srcset="/assets/ananya-600.webp 600w, /assets/ananya-900.webp 900w"
-        sizes="(min-width: 1200px) 550px, (min-width: 760px) 45vw, 100vw" alt="Ananya Subramanian" width="1200" height="1500" decoding="async" loading="lazy">
+      <section class="editorial-section editorial-split" aria-labelledby="presenter-title">
         <div class="editorial-copy">
           <p class="eyebrow">Meet the presenter</p>
           <h2 class="h2" id="presenter-title">The Face Behind the Mic.</h2>
+        </div>
+        <div class="editorial-copy">
           <p>I'm Ananya Subramanian, a sports interviewer, presenter and host. My conversations explore ambition, adversity, identity and the moments that shape sporting careers.</p>
-          <p><a class="btn btn--outline" href="/about">More About Me</a></p>
+          <a class="btn btn--outline" href="/about">More About Me</a>
+        </div>
+      </section>
+
+      <section class="editorial-section editorial-split" aria-labelledby="represent-title">
+        <h2 class="h2" id="represent-title">Represent an Athlete?</h2>
+        <div class="editorial-copy">
+          <p>Agents and managers are welcome to get in touch on a guest's behalf. Interviews are recorded on Zoom, take about 40 minutes, and are arranged around the guest's schedule and time zone.</p>
+          <a class="btn btn--accent" href="/be-a-guest#inquiry">Make a Guest Inquiry</a>
         </div>
       </section>
 
