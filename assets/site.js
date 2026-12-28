@@ -114,6 +114,7 @@ const FOOTER_LINKS = [
 
 /* ---------- shared markup: header, footer, mini player ---------- */
 import { categoryPath, hasSportsIndustryCategory, interviewCategories, sportsIndustrySlug } from './discovery.js';
+import { storyThemes, themePath } from './story-themes.js';
 
 const NAV = [
   ['home', '/', 'Home'],
@@ -124,29 +125,60 @@ const NAV = [
   ...(studioIsPublic ? [['studio', '/the-studio', 'The Studio']] : []),
   ['work', '/work-with-me', 'Work With Ananya'],
   ['be-a-guest', '/be-a-guest', 'Be a Guest'],
+  ['for-you', '/journeys/for-you', 'For You'],
 ];
 
-export function headerHTML(page, path = '', industryAvailable) {
+// The For You menu. The first page is also where the For You tab itself leads.
+export const forYouPages = [
+  { slug: 'for-you', label: 'Recommended for You' },
+  { slug: 'story-vault', label: 'The Story Vault' },
+  { slug: 'ask', label: 'Ask the Show' },
+  { slug: 'sporting-world', label: 'The Sporting World' },
+  { slug: 'career-pathways', label: 'Career Pathways' },
+  { slug: 'watchlist', label: 'My Watchlist' },
+];
+
+// Tabs with a dropdown. `within` lists the pages below a tab, which keep it underlined. The first item
+// is the tab's own page. A page rendered without the feed gets a `check` attribute, and the browser
+// then compares the menu with the published interviews (see checkPublished).
+const DROPDOWNS = {
+  guests: ({ industryAvailable }) => ({
+    id: 'interviews', label: 'Interview categories', within: ['episode', 'interview-category'],
+    check: industryAvailable === undefined ? ' data-check-industry' : '',
+    items: [['/interviews', 'All Interviews'], ...interviewCategories
+      .filter(({ slug }) => slug !== sportsIndustrySlug || industryAvailable).map(({ slug, title }) => [categoryPath(slug), title])],
+  }),
+  journeys: ({ themes }) => ({
+    id: 'journeys', label: 'Journeys themes', within: ['journeys-theme'],
+    check: themes === undefined ? ' data-check-themes' : '',
+    items: [['/journeys', 'All Journeys'], ...storyThemes
+      .filter(({ slug }) => !themes || themes.includes(slug)).map(({ slug, title }) => [themePath(slug), title])],
+  }),
+  'for-you': () => ({
+    id: 'for-you', label: 'For You pages', within: ['for-you-page'], check: '',
+    items: forYouPages.map(({ slug, label }) => [`/journeys/${slug}`, label]),
+  }),
+};
+
+export function headerHTML(page, path = '', published = {}) {
   const links = NAV.map(([key, href, label]) => {
     const current = key === page ? ' aria-current="page"' : '';
-    if (key !== 'guests') return `<a href="${href}"${current}>${label}</a>`;
+    if (!DROPDOWNS[key]) return `<a href="${href}"${current}>${label}</a>`;
 
-    const active = ['episode', 'interview-category'].includes(page) ? ' data-active' : '';
-    const categories = interviewCategories.filter(({ slug }) => slug !== sportsIndustrySlug || industryAvailable);
-    const destinations = [[href, 'All Interviews'], ...categories.map(({ slug, title }) => [categoryPath(slug), title])];
-    const submenu = destinations.map(([url, title]) => {
-      const selected = page === 'interview-category' && url === path ? ' aria-current="page"'
-        : page === 'guests' && url === href ? ' data-active' : '';
+    const { id, label: toggleLabel, within, check, items } = DROPDOWNS[key](published);
+    const active = within.includes(page) ? ' data-active' : '';
+    const submenu = items.map(([url, title]) => {
+      const selected = url === href ? (key === page ? ' data-active' : '') : url === path ? ' aria-current="page"' : '';
       return `<li><a href="${url}"${selected}>${esc(title)}</a></li>`;
     }).join('');
     return `<div class="header__interviews">
       <div class="header__interviews-label">
         <a href="${href}"${current}${active}>${label}</a>
-        <button class="header__submenu-toggle" type="button" aria-label="Interview categories" aria-expanded="false" aria-controls="interviews-submenu">
+        <button class="header__submenu-toggle" type="button" aria-label="${toggleLabel}" aria-expanded="false" aria-controls="${id}-submenu">
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <ul class="header__submenu" id="interviews-submenu"${industryAvailable === undefined ? ' data-check-industry' : ''} hidden>${submenu}</ul>
+      <ul class="header__submenu" id="${id}-submenu"${check} hidden>${submenu}</ul>
     </div>`;
   }).join('');
   return `
@@ -231,28 +263,44 @@ export const fmtTime = (s) => {
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 };
 
-const categoryLink = '#interviews-submenu a[href^="/interviews/"]';
+// Every item except the first. Choosing one keeps its menu open on the next page.
+const submenuLink = '.header__submenu li + li a';
+const desktop = isBrowser && matchMedia('(min-width: 1240px)');
 
-function mountInterviewMenu(menu) {
-  const group = $('.header__interviews');
+// Static pages are built without the feed, so the first opening compares the menu with what is published.
+async function checkPublished(submenu) {
+  const industry = submenu.hasAttribute('data-check-industry');
+  const themes = submenu.hasAttribute('data-check-themes');
+  if (!industry && !themes) return;
+  submenu.removeAttribute('data-check-industry');
+  submenu.removeAttribute('data-check-themes');
+  const { episodes, sample } = await loadEpisodes();
+  if (sample) return;
+  if (industry && hasSportsIndustryCategory(episodes)) {
+    const category = interviewCategories.find(({ slug }) => slug === sportsIndustrySlug);
+    submenu.insertAdjacentHTML('beforeend', `<li><a href="${categoryPath(category.slug)}">${esc(category.title)}</a></li>`);
+  }
+  if (themes) {
+    const { publishedThemes } = await import('./story-discovery.js');
+    const paths = publishedThemes(episodes).map(themePath);
+    for (const link of $$('li + li a', submenu)) if (!paths.includes(link.pathname)) link.parentElement.remove();
+  }
+}
+
+function mountDropdown(group, menu, closeOthers) {
   const toggle = $('.header__submenu-toggle', group);
-  const submenu = $('#interviews-submenu');
-  const desktop = matchMedia('(min-width: 1120px)');
-  const storageKey = 'tass-interview-menu';
+  const submenu = $('.header__submenu', group);
+  const storageKey = `tass-menu-${submenu.id}`;
   let keyboard = false;
   let handoff = null;
 
   const setOpen = (open) => {
+    if (open) {
+      closeOthers();
+      checkPublished(submenu);
+    }
     toggle.setAttribute('aria-expanded', String(open));
     submenu.hidden = !open;
-    if (open && submenu.hasAttribute('data-check-industry')) {
-      submenu.removeAttribute('data-check-industry');
-      loadEpisodes().then(({ episodes, sample }) => {
-        if (sample || !hasSportsIndustryCategory(episodes)) return;
-        const category = interviewCategories.find(({ slug }) => slug === sportsIndustrySlug);
-        submenu.insertAdjacentHTML('beforeend', `<li><a href="${categoryPath(category.slug)}">${esc(category.title)}</a></li>`);
-      });
-    }
   };
   const close = () => {
     handoff = null;
@@ -280,8 +328,11 @@ function mountInterviewMenu(menu) {
   }
 
   toggle.addEventListener('click', () => {
-    if (submenu.hidden) setOpen(true);
-    else close();
+    if (submenu.hidden) {
+      setOpen(true);
+      // On a phone, a menu closing above can move this one out of view.
+      if (!desktop.matches) group.firstElementChild.scrollIntoView({ block: 'nearest' });
+    } else close();
   });
   group.addEventListener('pointerenter', (event) => {
     if (desktop.matches && event.pointerType === 'mouse') setOpen(true);
@@ -292,10 +343,11 @@ function mountInterviewMenu(menu) {
         !(keyboard && submenu.contains(document.activeElement))) close();
   });
   group.addEventListener('focusout', (event) => {
+    if (!desktop.matches && !keyboard) return;
     if (event.relatedTarget && !group.contains(event.relatedTarget)) close();
   });
   group.addEventListener('click', (event) => {
-    const destination = event.target.closest(categoryLink);
+    const destination = event.target.closest(submenuLink);
     if (!destination || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     handoff = {
       path: destination.pathname,
@@ -330,7 +382,10 @@ function mountInterviewMenu(menu) {
     if (desktop.matches && event.pointerType === 'mouse' && !keyboard && !group.contains(event.target)) close();
   });
   document.addEventListener('pointerdown', (event) => {
-    if (!group.contains(event.target)) close();
+    if (group.contains(event.target)) return;
+    keyboard = false;
+    // In the phone menu, closing here would move the tab being tapped before the tap lands.
+    if (desktop.matches || !event.target.closest('#main-nav')) close();
   });
   desktop.addEventListener('change', close);
   window.addEventListener('pagehide', () => {
@@ -338,7 +393,6 @@ function mountInterviewMenu(menu) {
     try { sessionStorage.setItem(storageKey, JSON.stringify(handoff)); } catch { /* Storage may be disabled. */ }
     handoff = null;
   });
-  restore();
   return { close, restore };
 }
 
@@ -348,10 +402,15 @@ function mountChrome() {
   if (header && !header.children.length) header.innerHTML = headerHTML(header.dataset.page || '', location.pathname);
   const menu = $('.header__menu');
   if (menu) {
-    const interviewMenu = mountInterviewMenu(menu);
+    const dropdowns = [];
+    for (const group of $$('.header__interviews')) {
+      const dropdown = mountDropdown(group, menu, () => dropdowns.forEach((other) => { if (other !== dropdown) other.close(); }));
+      dropdowns.push(dropdown);
+    }
+    dropdowns.forEach(({ restore }) => restore());
     const closeMenu = () => {
       menu.setAttribute('aria-expanded', 'false');
-      interviewMenu.close();
+      dropdowns.forEach(({ close }) => close());
     };
     menu.addEventListener('click', () => {
       if (menu.getAttribute('aria-expanded') === 'true') closeMenu();
@@ -360,7 +419,7 @@ function mountChrome() {
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) {
         closeMenu();
-        interviewMenu.restore();
+        dropdowns.forEach(({ restore }) => restore());
       }
     });
     header.addEventListener('keydown', (event) => {
@@ -370,7 +429,7 @@ function mountChrome() {
       }
     });
     $('#main-nav').addEventListener('click', (event) => {
-      if (event.target.closest('a') && !event.target.closest(categoryLink)) closeMenu();
+      if (event.target.closest('a') && !event.target.closest(submenuLink)) closeMenu();
     });
   }
   const footer = $('#site-footer');

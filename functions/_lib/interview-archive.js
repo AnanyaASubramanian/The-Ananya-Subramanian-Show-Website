@@ -29,7 +29,7 @@ function searchableCard(ep, collections) {
     </div>`;
 }
 
-export function renderInterviewArchive(interviews, { category, industryAvailable } = {}) {
+export function renderInterviewArchive(interviews, { category, episodes } = {}) {
   const heading = category?.slug === 'athletes' ? 'Athlete Interviews' : category?.title || 'All Interviews';
   const path = category ? categoryPath(category.slug) : '/interviews';
   const artwork = category ? interviews[0] : null;
@@ -50,7 +50,7 @@ export function renderInterviewArchive(interviews, { category, industryAvailable
     description: category?.description || description,
     path,
     page: category ? 'interview-category' : 'guests',
-    industryAvailable,
+    episodes,
     image: artwork ? artwork.details.photo || artwork.details.cover || artwork.image : '',
     imageAlt: artwork?.details.photoAlt || artwork?.alt,
     squareImage: Boolean(artwork),

@@ -11,11 +11,6 @@ function announce(message, ok = true) {
   status.classList.toggle('journeys-alert', !ok);
 }
 
-// On a phone the tabs scroll sideways. Bring the current one into view.
-const tabs = $('.journeys-tabs ul');
-const currentTab = $('[aria-current]', tabs);
-if (currentTab) tabs.scrollLeft = currentTab.offsetLeft - (tabs.clientWidth - currentTab.offsetWidth) / 2;
-
 const template = $('[data-story-cards]');
 const cards = template ? [...template.content.children] : [];
 const bySlug = new Map(cards.map((card) => [card.dataset.episode, card]));

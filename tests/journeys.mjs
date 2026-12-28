@@ -9,9 +9,8 @@ import { onRequestGet as suggest } from '../functions/suggest-a-guest.js';
 import { onRequestPost as analytics } from '../functions/analytics.js';
 import { getEpisodes } from '../functions/_lib/feed.js';
 import { chaptersOf, searchStories } from '../functions/_lib/story-search.js';
-import { views, viewPath } from '../functions/_lib/journeys.js';
 import { countryPoints } from '../functions/_lib/world-map.js';
-import { headerHTML } from '../assets/site.js';
+import { forYouPages, headerHTML } from '../assets/site.js';
 import { interviewDetails, upcomingInterviews } from '../assets/editorial.js';
 import { guestProfiles } from '../assets/guest-profiles.js';
 import { affiliations, storyProfiles, themeCovers } from '../assets/story-profiles.js';
@@ -38,7 +37,7 @@ const visit = async (path) => {
 /* ---------- saved data is consistent ---------- */
 const slugs = storyThemes.map(({ slug }) => slug);
 assert.equal(new Set(slugs).size, 10);
-for (const { slug } of views) assert.ok(!slugs.includes(slug), `${slug} is both a tab and a theme`);
+for (const { slug } of forYouPages) assert.ok(!slugs.includes(slug), `${slug} is both a page and a theme`);
 for (const [guid, profile] of Object.entries(storyProfiles)) {
   for (const [theme, excerpt] of Object.entries(profile.themes)) assert.ok(slugs.includes(theme) && excerpt.length > 10, `${guid} ${theme}`);
   for (const key of profile.affiliations ?? []) assert.ok(Object.hasOwn(affiliations, key), `${guid} ${key}`);
@@ -93,12 +92,21 @@ assert.deepEqual(chaptersOf(get('plain')), []);
 assert.equal(searchStories(list, 'first cap')[0].passages[0].seconds, 725);
 
 /* ---------- pages ---------- */
-for (const { slug, label } of views) {
-  const { status, html } = await visit(viewPath(slug));
+// The items of one dropdown, as [path, label, attributes].
+const menuItems = (html, id) => [...html.match(new RegExp(`id="${id}-submenu"[^>]*>(.*?)</ul>`, 's'))[1].matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)</g)].map(([, path, attributes, label]) => [path, label, attributes.trim()]);
+for (const { path, label, tab } of [{ path: '/journeys', label: 'All Journeys', tab: 'journeys' }, { path: '/journeys/breaking-barriers', label: 'Breaking Barriers', tab: 'journeys' },
+  ...forYouPages.map(({ slug, label }) => ({ path: `/journeys/${slug}`, label, tab: 'for-you' }))]) {
+  const { status, html } = await visit(path);
   assert.equal(status, 200, label);
   assert.equal(html.match(/<h1/g).length, 1);
-  assert.ok(html.includes(`<a href="${viewPath(slug)}" aria-current="page">${label}</a>`), label);
-  assert.ok(html.includes('href="/journeys" aria-current="page">Journeys</a>'));
+  assert.ok(!html.includes('journeys-tabs'), 'The horizontal subnavigation is gone');
+  // One link is the current page, and only the tab it belongs to is underlined.
+  const header = html.match(/<header class="header".*?<\/header>/s)[0];
+  assert.deepEqual([...header.matchAll(/href="([^"]+)" aria-current="page"/g)].map((match) => match[1]), [path]);
+  const own = tab === 'journeys' ? '/journeys' : '/journeys/for-you';
+  assert.ok(header.includes(`href="${own}" ${path === own ? 'aria-current="page"' : 'data-active'}>${tab === 'journeys' ? 'Journeys' : 'For You'}</a>`), label);
+  assert.equal(header.match(/ (?:data-active|aria-current="page")/g).length, 2);
+  assert.equal(menuItems(html, tab).find(([, , attributes]) => attributes)[1], label);
   for (const path of [...html.matchAll(/href="(\/[^"#?]*)/g)].map((match) => match[1])) assert.doesNotMatch(path, /undefined|null/, label);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${label} repeats an id`);
@@ -163,8 +171,21 @@ html = await read('nora-quill');
 assert.ok(!html.includes('Keep Exploring') && !html.includes('Defining Moments') && !html.includes('Interview Chapters'));
 
 /* ---------- navigation, homepage, sitemap and suggestions ---------- */
-const labels = [...headerHTML('journeys').matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].filter(([, href]) => !href.startsWith('/interviews/')).map((match) => match[2]);
-assert.deepEqual(labels.filter((label) => label !== 'All Interviews'), ['Home', 'Interviews', 'Journeys', 'Meet Ananya', 'The Show', 'Work With Ananya', 'Be a Guest']);
+const header = headerHTML('home', '/');
+const topLevel = [...header.replace(/<ul class="header__submenu".*?<\/ul>/gs, '').matchAll(/<a[^>]*>([^<]+)<\/a>/g)].map((match) => match[1]);
+assert.deepEqual(topLevel, ['Home', 'Interviews', 'Journeys', 'Meet Ananya', 'The Show', 'Work With Ananya', 'Be a Guest', 'For You', 'Watch the Show', 'Watch the Show']);
+assert.deepEqual(menuItems(header, 'journeys').map(([, label]) => label), ['All Journeys', ...storyThemes.map(({ title }) => title.replace('&', '&amp;'))]);
+assert.deepEqual(menuItems(header, 'for-you').map(([, label]) => label), ['Recommended for You', 'The Story Vault', 'Ask the Show', 'The Sporting World', 'Career Pathways', 'My Watchlist']);
+assert.equal(header.match(/aria-expanded="false" aria-controls="(?:interviews|journeys|for-you)-submenu"/g).length, 3);
+assert.ok(header.includes('id="journeys-submenu" data-check-themes'), 'A static page checks its themes in the browser');
+// A page that knows the archive lists only themes with a published interview.
+const published = storyThemes.map(({ slug }) => slug).filter((slug) => list.some((ep) => storyTags(ep).some((tag) => tag.slug === slug)));
+assert.ok(published.length && published.length < 10);
+for (const response of [await explore({ env: {} }), await interview({ params: { slug: 'nora-quill' }, env: {} }), await interview({ params: { slug: 'athletes' }, env: {} })]) {
+  const text = await response.text();
+  assert.deepEqual(menuItems(text, 'journeys').map(([path]) => path), ['/journeys', ...published.map((slug) => `/journeys/${slug}`)]);
+  assert.ok(!text.includes('data-check-'));
+}
 const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(home, /data-collection-grid><\/div>\s*<p class="collection-journeys"><a class="text-link" href="\/journeys">Prefer to explore by story\? Discover Journeys\.<\/a>/);
 assert.equal(home.match(/\/journeys/g).length, 1);

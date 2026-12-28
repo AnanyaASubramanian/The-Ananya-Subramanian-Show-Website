@@ -1,20 +1,11 @@
-// Shared by the Journeys pages: the masthead with its tabs, interview cards and data loading.
+// Shared by the Journeys pages: the masthead, interview cards and data loading.
 import { getEpisodes } from './feed.js';
 import { messagePage, renderPage } from './page.js';
-import { countryName, guestRoles, hasSportsIndustryCategory } from '../../assets/discovery.js';
+import { countryName, guestRoles } from '../../assets/discovery.js';
 import { esc, episodeUrl, tileHTML } from '../../assets/episodes.js';
 import { countryOptions, storyTags, themePath } from '../../assets/story-discovery.js';
 import { SHOW_NAME, SITE_URL } from '../../assets/site.js';
 
-export const views = [
-  { slug: '', label: 'Explore Stories' },
-  { slug: 'for-you', label: 'For You' },
-  { slug: 'story-vault', label: 'The Story Vault' },
-  { slug: 'ask', label: 'Ask the Show' },
-  { slug: 'sporting-world', label: 'The Sporting World' },
-  { slug: 'career-pathways', label: 'Career Pathways' },
-  { slug: 'watchlist', label: 'My Watchlist' },
-];
 export const viewPath = (slug) => (slug ? `/journeys/${slug}` : '/journeys');
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -71,10 +62,9 @@ export const passageLink = (ep, { seconds } = {}) => `${episodeUrl(ep)}${seconds
 
 export const industryNote = '<p class="journeys-switch">Looking for someone in particular? <a class="text-link" href="/interviews">Browse interviews by profession</a></p>';
 
-// One layout for every Journeys page. `view` is the slug of the current tab.
-export function renderJourneys({ episodes, view = '', path = viewPath(view), title, heading = title, eyebrow = 'Journeys', lead, content,
+// One layout for every Journeys and For You page. `view` is the slug of a For You page.
+export function renderJourneys({ episodes, view = '', path = viewPath(view), title, heading = title, eyebrow = view ? 'For You' : 'Journeys', lead, content,
   description = lead, params, jsonLd = null, noindex = false, image, footer = true, cache }) {
-  const tabs = views.map(({ slug, label }) => `<li><a href="${viewPath(slug)}"${slug === view ? ` aria-current="${path === viewPath(slug) ? 'page' : 'true'}"` : ''}>${label}</a></li>`).join('');
   const filtered = Boolean(params?.size);
   const body = `
   <main id="main" class="journeys" data-journeys data-view="${esc(view || 'explore')}">
@@ -84,7 +74,6 @@ export function renderJourneys({ episodes, view = '', path = viewPath(view), tit
         <h1 class="page-title">${esc(heading)}</h1>
         <p class="page-lead">${esc(lead)}</p>
       </div>
-      <nav class="journeys-tabs" aria-label="Journeys"><ul>${tabs}</ul></nav>
     </header>
     <div class="page journeys-page">
       <p class="sr-only" role="status" data-journeys-status></p>
@@ -96,9 +85,9 @@ export function renderJourneys({ episodes, view = '', path = viewPath(view), tit
     </div>
   </main>`;
   return renderPage({
-    title: `${title} · ${SHOW_NAME}`, description, path, page: 'journeys', body, jsonLd,
-    industryAvailable: hasSportsIndustryCategory(episodes),
-    styles: ['/assets/story-discovery.css?v=2'], scripts: ['/assets/story-discovery-ui.js?v=2'],
+    title: `${title} · ${SHOW_NAME}`, description, path, body, jsonLd, episodes,
+    page: view ? (view === 'for-you' ? view : 'for-you-page') : path === '/journeys' ? 'journeys' : 'journeys-theme',
+    styles: ['/assets/story-discovery.css?v=3'], scripts: ['/assets/story-discovery-ui.js?v=3'],
     // Searches and filters are personal to one visitor and would only add thin pages to search engines.
     cache: cache ?? (filtered ? 'private, no-store' : undefined), noindex: noindex || filtered,
     ...(image ? { image: coverOf(image), imageAlt: image.details.photoAlt || image.alt, squareImage: true } : {}),

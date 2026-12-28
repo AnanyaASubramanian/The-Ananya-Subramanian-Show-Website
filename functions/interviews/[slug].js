@@ -11,7 +11,7 @@ import {
 } from '../../assets/episodes.js';
 import { SITE_URL, SHOW_NAME, ICON, extLink } from '../../assets/site.js';
 
-import { categoryPath, countryName, editorialCollections, hasSportsIndustryCategory, relatedInterviews } from '../../assets/discovery.js';
+import { categoryPath, countryName, editorialCollections, relatedInterviews } from '../../assets/discovery.js';
 import { guestConnections, storyProfile, storyTags, themePath } from '../../assets/story-discovery.js';
 import { chaptersOf } from '../_lib/story-search.js';
 import { renderInterviewArchive } from '../_lib/interview-archive.js';
@@ -37,7 +37,7 @@ export async function onRequestGet({ params, env }) {
   if (i === -1) {
     const categories = editorialCollections(episodes);
     const category = categories.find((item) => item.slug === slug);
-    if (category) return renderInterviewArchive(category.interviews, { category, industryAvailable: hasSportsIndustryCategory(episodes) });
+    if (category) return renderInterviewArchive(category.interviews, { category, episodes });
     return messagePage({
       status: 404, path, title: `Episode not found · ${SHOW_NAME}`, heading: "We couldn't find that episode",
       text: 'The link may have a typo, or the episode may have moved. Find every published interview in the library.',
@@ -199,14 +199,14 @@ export async function onRequestGet({ params, env }) {
     description,
     path,
     page: 'episode',
-    industryAvailable: hasSportsIndustryCategory(episodes),
+    episodes,
     body,
     image: seo?.image || image,
     imageAlt: alt,
     squareImage: true,
     ogType: 'article',
     jsonLd,
-    styles: ['/assets/story-discovery.css?v=2'],
+    styles: ['/assets/story-discovery.css?v=3'],
     scripts: ['/assets/episode.js?v=2'],
   });
 }

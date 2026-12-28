@@ -2,14 +2,14 @@
 // per episode page, built from the RSS feed and cached for 15 minutes.
 import { getEpisodes, TTL } from './_lib/feed.js';
 import { studioIsPublic } from '../assets/editorial.js';
-import { SITE_URL } from '../assets/site.js';
+import { forYouPages, SITE_URL } from '../assets/site.js';
 import { categoryPath, editorialCollections } from '../assets/discovery.js';
 import { episodeUrl } from '../assets/episodes.js';
 import { themePath } from '../assets/story-discovery.js';
-import { viewPath, views } from './_lib/journeys.js';
+import { viewPath } from './_lib/journeys.js';
 import { themeGroups } from './journeys/index.js';
 
-const STATIC = ['/', '/interviews', '/suggest-a-guest', '/the-show', '/the-journey', '/media-kit', '/privacy', '/about', '/be-a-guest', '/work-with-me', ...(studioIsPublic ? ['/the-studio'] : [])];
+const STATIC = ['/', '/interviews', '/journeys', '/suggest-a-guest', '/the-show', '/the-journey', '/media-kit', '/privacy', '/about', '/be-a-guest', '/work-with-me', ...(studioIsPublic ? ['/the-studio'] : [])];
 const x = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
 export async function onRequestGet({ env }) {
@@ -17,9 +17,9 @@ export async function onRequestGet({ env }) {
   try { episodes = await getEpisodes(env); } catch (err) { /* still list the static pages */ }
   const newest = episodes[0] && episodes[0].date ? episodes[0].date.toISOString().slice(0, 10) : '';
   const urls = [
-    ...STATIC.map((p) => ({ loc: SITE_URL + p, lastmod: p === '/' || p === '/interviews' ? newest : '' })),
+    ...STATIC.map((p) => ({ loc: SITE_URL + p, lastmod: ['/', '/interviews', '/journeys'].includes(p) ? newest : '' })),
     // The watchlist is personal to each visitor and is not indexed.
-    ...views.filter(({ slug }) => slug !== 'watchlist').map(({ slug }) => ({ loc: SITE_URL + viewPath(slug), lastmod: newest })),
+    ...forYouPages.filter(({ slug }) => slug !== 'watchlist').map(({ slug }) => ({ loc: SITE_URL + viewPath(slug), lastmod: newest })),
     ...themeGroups(episodes).map(({ slug, interviews }) => ({ loc: SITE_URL + themePath(slug), lastmod: interviews[0].date?.toISOString().slice(0, 10) || '' })),
     ...editorialCollections(episodes).map(({ slug, interviews }) => ({
       loc: SITE_URL + categoryPath(slug),

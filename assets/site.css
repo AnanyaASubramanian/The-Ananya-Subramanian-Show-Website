@@ -236,6 +236,7 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
   transition: text-decoration-color .2s; font-size: .875rem; font-weight: 600;
 }
 .header__nav a:hover, .header__nav a:is([aria-current], [data-active]) { text-decoration-color: var(--accent-ink); }
+/* Every tab with a dropdown: Interviews, Journeys and For You. The header layout below and `desktop` in site.js share one breakpoint. */
 .header__interviews { position: relative; }
 .header__interviews-label { display: flex; align-items: center; }
 .header__submenu-toggle {
@@ -250,7 +251,7 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
 }
 .header__submenu a { display: flex; line-height: 1.35; text-underline-offset: 4px; }
 .header__submenu a:hover, .header__submenu a[aria-current] { background: var(--card); }
-@media (min-width: 1120px) {
+@media (min-width: 1240px) {
   .header__interviews-label > a { padding-inline-end: 2px; }
   .header__submenu-toggle { width: 28px; }
   .header__submenu {
@@ -410,18 +411,18 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
   .tiles--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ep__grid:not(.ep__full) { grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr); }
 }
-@media (min-width: 1120px) {
+@media (min-width: 1240px) {
   .header__inner { gap: 12px; }
   .header__menu { display: none; }
   .header__nav, .header__menu[aria-expanded="true"] + .header__nav { display: flex; grid-column: auto; padding: 0; }
 }
 
-/* Seven tabs and the two-line name share one row on small laptops. */
-@media (min-width: 1120px) and (max-width: 1239px) {
+/* Eight tabs and the two-line name share one row on small laptops. */
+@media (min-width: 1240px) and (max-width: 1299px) {
   .header__nav a { padding-inline: 6px; }
   .brand__name { font-size: 17px; }
 }
-@media (max-width: 1119px) {
+@media (max-width: 1239px) {
   .header__menu[aria-expanded="true"] + .header__nav { max-height: calc(100dvh - 68px); overflow-y: auto; padding-inline: 4px; }
 }
 @media (min-width: 760px) {
