@@ -1,11 +1,14 @@
 // Contact-form rules and email. The field names match the labels in
-// be-a-guest.html and work-with-me.html. Update both when a form changes.
+// be-a-guest.html, work-with-me.html and suggest-a-guest.js. Update both when a form changes.
 import { EMAIL, SHOW_NAME } from '../../assets/site.js';
 import { esc } from '../../assets/episodes.js';
+import { confirmedGuests } from '../../assets/editorial.js';
 import { emailAddress } from './newsletter/common.js';
 import { emailTemplate } from './newsletter/template.js';
 
 const FROM = `${SHOW_NAME} <inquiries@updates.theananyashow.com>`;
+
+export const suggestionKinds = ['A guest', 'An interview topic', 'A guest and a topic'];
 
 const forms = {
   Guest: {
@@ -32,6 +35,28 @@ const forms = {
       { name: 'Website', type: 'url', optional: true },
       { name: 'Partnership type', options: ['Show sponsorship', 'Sports media collaboration', 'Hosting and presenting', 'Studio partnership', 'Other'] },
       { name: 'Message', type: 'long' },
+    ],
+  },
+  Suggestion: {
+    page: 'Suggest a Guest',
+    fields: [
+      { name: 'Full name' },
+      { name: 'Email', type: 'email' },
+      { name: 'I would like to suggest', options: suggestionKinds },
+      { name: 'Athlete or sporting professional', optional: true },
+      { name: 'Sport or profession', optional: true },
+      { name: 'Public link', type: 'url', optional: true },
+      { name: 'Suggestion', type: 'long' },
+    ],
+  },
+  Question: {
+    page: 'Suggest a Guest',
+    fields: [
+      { name: 'Full name' },
+      { name: 'Email', type: 'email' },
+      // Read on each request, so a guest whose interview date has passed is refused.
+      { name: 'Confirmed guest', get options() { return confirmedGuests().map(({ title }) => title); } },
+      { name: 'Question', type: 'long' },
     ],
   },
 };

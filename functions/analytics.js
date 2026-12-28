@@ -1,15 +1,16 @@
 import { analyticsEnabled } from './_lib/analytics.js';
 
 const pages = new Set(['/', '/interviews', '/about', '/the-show', '/the-journey',
-  '/the-studio', '/work-with-me', '/media-kit', '/be-a-guest']);
+  '/the-studio', '/work-with-me', '/media-kit', '/be-a-guest', '/suggest-a-guest']);
+const journeys = /^\/journeys(?:\/[a-z-]{1,40})?$/;
 const interview = /^\/interviews\/[a-z0-9-]{1,130}$/;
 const platforms = new Set(['YouTube', 'Spotify', 'Apple Podcasts', 'Instagram', 'LinkedIn']);
 const rules = {
-  view: (value) => pages.has(value) || interview.test(value),
+  view: (value) => pages.has(value) || interview.test(value) || journeys.test(value),
   video_start: (value) => interview.test(value),
   audio_play: (value) => interview.test(value),
   outbound: (value) => platforms.has(value),
-  inquiry_sent: (value) => ['Guest', 'Partnership'].includes(value),
+  inquiry_sent: (value) => ['Guest', 'Partnership', 'Suggestion', 'Question'].includes(value),
 };
 
 export function onRequestPost({ request, env }) {

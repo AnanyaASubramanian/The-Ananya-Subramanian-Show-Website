@@ -11,7 +11,9 @@ import {
 } from '../../assets/episodes.js';
 import { SITE_URL, SHOW_NAME, ICON, extLink } from '../../assets/site.js';
 
-import { countryName, editorialCollections, hasSportsIndustryCategory, relatedInterviews } from '../../assets/discovery.js';
+import { categoryPath, countryName, editorialCollections, hasSportsIndustryCategory, relatedInterviews } from '../../assets/discovery.js';
+import { guestConnections, storyProfile, storyTags, themePath } from '../../assets/story-discovery.js';
+import { chaptersOf } from '../_lib/story-search.js';
 import { renderInterviewArchive } from '../_lib/interview-archive.js';
 
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
@@ -80,6 +82,16 @@ export async function onRequestGet({ params, env }) {
     fullVideo && ['YouTube', fullVideo, ytLabel],
   ].filter(Boolean).map(([label, href, aria]) => `<li>${extLink(href, aria, label, 'btn btn--outline btn--sm')}</li>`).join('');
 
+  const clock = (at) => (at >= 3600 ? `${Math.floor(at / 3600)}:${String(Math.floor((at % 3600) / 60)).padStart(2, '0')}` : Math.floor(at / 60)) + `:${String(at % 60).padStart(2, '0')}`;
+  const chapters = chaptersOf(ep).map(({ title, seconds }) => `<li>${embed
+    ? `<button type="button" class="btn btn--outline btn--sm" aria-label="Play from ${clock(seconds)}" data-seek="${seconds}" hidden>${clock(seconds)}</button>` : clock(seconds)} ${esc(title)}</li>`).join('');
+  const career = storyProfile(ep).career ?? [];
+  const stories = storyTags(ep);
+  const professions = editorialCollections(episodes).filter(({ interviews }) => interviews.includes(ep));
+  const connections = guestConnections(ep, episodes);
+  const tagLinks = (label, links) => links.length ? `<div><h3>${label}</h3><ul class="pill-row">${links.map(([href, text]) =>
+    `<li><a class="btn btn--outline btn--sm" href="${href}">${esc(text)}</a></li>`).join('')}</ul></div>` : '';
+
   const pagerLink = (e, dir) => e ? `
       <a class="pager__link pager__link--${dir}" href="${esc(episodeUrl(e))}">
         <span class="pager__dir">${dir === 'prev' ? 'Previous interview' : 'Next interview'}</span>
@@ -115,6 +127,7 @@ export async function onRequestGet({ params, env }) {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               <span class="label">Share</span>
             </button>
+            <button class="btn btn--outline btn--lg" type="button" data-save-episode="${esc(ep.interviewSlug)}" aria-pressed="false" hidden><span data-save-label>Save to Watchlist</span></button>
           </div>
           <p class="sr-only" id="ep-share-status" role="status" aria-live="polite"></p>
         </div>
@@ -126,8 +139,11 @@ export async function onRequestGet({ params, env }) {
           ${bio ? `<h2 class="ep__h2">About ${esc(ep.guest)}</h2><p class="prose ep__bio">${esc(bio)}</p>` : ''}
           ${countries?.length ? `<p class="prose ep__bio">${countries.map(({ code, type }) =>
             `${esc(type)}: ${esc(countryName(code))}`).join(' · ')}</p>` : ''}
+          ${career.length ? `<section class="ep__career" aria-labelledby="career-title"><h2 class="ep__h2" id="career-title">Career &amp; Defining Moments</h2>
+            <ul class="career-steps">${career.map((step) => `<li>${esc(step)}</li>`).join('')}</ul></section>` : ''}
           <h2 class="ep__h2" id="notes-title">About the Interview</h2>
           <div class="prose">${notes || `<p>${esc(ep.title)}</p>`}</div>
+          ${chapters ? `<section class="ep__extra"><h3 class="ep__h2">Interview Chapters</h3><ol class="chapters">${chapters}</ol></section>` : ''}
           ${topics?.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Topics</h3><ul class="guest-steps">${topics.map((topic) => `<li>${esc(topic)}</li>`).join('')}</ul></section>` : ''}
           ${quotes?.length ? `<section class="ep__extra"><h3 class="ep__h2">From the Interview</h3>${quotes.map((quote) => `<blockquote class="ep__quote">${esc(quote)}</blockquote>`).join('')}</section>` : ''}
           ${highlights?.length ? `<section class="ep__extra"><h3 class="ep__h2">Interview Highlights</h3><ul class="guest-steps">${highlights.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></section>` : ''}
@@ -142,6 +158,15 @@ export async function onRequestGet({ params, env }) {
         </aside>` : ''}
       </div>
     </article>
+
+    ${stories.length || professions.length ? `<section class="more explore-more" aria-labelledby="explore-title">
+      <h2 class="h2" id="explore-title">Keep Exploring</h2>
+      <div class="explore-more__links">${tagLinks('By story', stories.map(({ slug: theme, title }) => [themePath(theme), title]))}
+      ${tagLinks('By profession', professions.map(({ slug: category, title }) => [categoryPath(category), title]))}</div>
+      ${connections.length ? `<div class="connections"><h3>Shared ground</h3><p>Other guests whose published interviews name the same team or organization.</p>
+        <dl>${connections.map(({ name, interviews }) => `<div><dt>${esc(name.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase()))}</dt><dd>${interviews.map((item) =>
+          `<a href="${esc(episodeUrl(item))}">${esc(item.guest)}</a>`).join(', ')}</dd></div>`).join('')}</dl></div>` : ''}
+    </section>` : ''}
 
     ${more.length ? `<section class="more" aria-labelledby="more-title">
       <div class="section-head">
@@ -181,7 +206,8 @@ export async function onRequestGet({ params, env }) {
     squareImage: true,
     ogType: 'article',
     jsonLd,
-    scripts: ['/assets/episode.js'],
+    styles: ['/assets/story-discovery.css?v=2'],
+    scripts: ['/assets/episode.js?v=2'],
   });
 }
 
