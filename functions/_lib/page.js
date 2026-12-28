@@ -8,6 +8,7 @@ const DEFAULT_IMAGE = `${SITE_URL}/assets/social-preview-2026-12.jpg`;
 const DEFAULT_IMAGE_ALT = `Every Voice. Every Sport. Every Story. ${SHOW_NAME}, Beyond the Scoreboard, with host Ananya Subramanian`;
 const FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&amp;display=swap';
 
+// Browsers keep /assets files for four hours, so raise the ?v= number here and in the .html files when site.css changes.
 export function renderPage({
   title, description, path, page = '', body,
   image = '', imageAlt = '', squareImage = false, ogType = 'website',
@@ -51,7 +52,7 @@ export function renderPage({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="${FONTS}" rel="stylesheet">
-  ${['/assets/site.css', ...styles].map((s) => `<link rel="stylesheet" href="${s}">`).join('\n  ')}
+  ${['/assets/site.css?v=2', ...styles].map((s) => `<link rel="stylesheet" href="${s}">`).join('\n  ')}
   <link rel="alternate" type="application/rss+xml" title="${esc(SHOW_NAME)}" href="/feed">
   ${['/assets/site.js', ...scripts].map((s) => `<script type="module" src="${s}"></script>`).join('\n  ')}
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}

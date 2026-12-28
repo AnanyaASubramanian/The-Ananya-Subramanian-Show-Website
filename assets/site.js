@@ -21,9 +21,8 @@ export const EMAIL = 'ananya.a.subramanian@gmail.com';
 export const YOUTUBE_URL = 'https://www.youtube.com/@TheAnanyaSubramanianShow';
 export const INSTAGRAM_URL = 'https://www.instagram.com/theananyasubramanianshow/';
 export const LINKEDIN_URL = 'https://www.linkedin.com/in/ananya-subramanian-3b38621aa/';
-// Replace "TODO" with your show links. Until then, the home page hides these two
-// buttons, and the footer and episode pages open a search for the show instead.
-export const SPOTIFY_URL = 'TODO';          // e.g. 'https://open.spotify.com/show/XXXXXXXX'
+// Your show pages. If one is set to "TODO", its links open a search for the show instead.
+export const SPOTIFY_URL = 'https://open.spotify.com/show/2jhzCDHB9ojx3Z6WfryauG';
 export const APPLE_PODCASTS_URL = 'https://podcasts.apple.com/us/podcast/the-ananya-subramanian-show/id1820471552';   // e.g. 'https://podcasts.apple.com/us/podcast/…/idXXXXXXXX'
 
 /* ---------- Guest names ---------- */

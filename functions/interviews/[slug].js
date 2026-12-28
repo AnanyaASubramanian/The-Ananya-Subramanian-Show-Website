@@ -7,7 +7,7 @@ import { episodePlatforms } from '../_lib/platform-catalog.js';
 import { youtubeEpisodeUrl } from '../_lib/youtube-episodes.js';
 import { renderPage, messagePage } from '../_lib/page.js';
 import {
-  esc, join, formatDate, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
+  esc, join, roleOf, formatDate, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
 } from '../../assets/episodes.js';
 import { SITE_URL, SHOW_NAME, ICON, extLink } from '../../assets/site.js';
 
@@ -63,7 +63,7 @@ export async function onRequestGet({ params, env }) {
     (saved) => directVideo ? '' : saved || youtubeEpisodeUrl(ep));
   const apple = directApple || discovered.apple;
   const fullVideo = directVideo || discovered.youtube;
-  const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`, { deferred: true });
+  const embed = fullVideo && videoEmbed(fullVideo, `Full interview with ${ep.guest}`, { deferred: true, cover: cover || ep.image });
   const clipEmbeds = (clips || []).map((url, i) => videoEmbed(url, `${ep.guest} interview clip ${i + 1}`)).filter(Boolean);
   const ytLabel = `Watch this episode with ${ep.guest} on YouTube`;
   const description = clip(seo?.description || summary || ep.quote || ep.text || role || ep.title, 155);
@@ -102,7 +102,7 @@ export async function onRequestGet({ params, env }) {
         </div>
         <div class="ep__body">
           <p class="ep__meta">${esc(meta)}</p>
-          <h1 class="ep__name" id="ep-name">${esc(ep.title)}</h1>
+          <h1 class="ep__name" id="ep-name">${esc(roleOf(ep) || ep.title)}</h1>
           <p class="ep__title">${esc(ep.guest)}</p>
           ${role ? `<p class="ep__role">${esc(role)}</p>` : ''}
           ${organization ? `<p>${esc(organization)}</p>` : ''}
