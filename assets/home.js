@@ -52,6 +52,18 @@ if (platforms) {
   }).join(''));
 }
 
+const featured = $('[data-featured]');
+if (featured) {
+  const featuredGuests = ['3f5ae8a8-433a-41cf-acef-a2656c3473ad', '0e485fb3-61af-40f9-9f72-e61b69e4a5b6', 'uzma-iftikhar', 'rushil-ugarkar'];
+  loadEpisodes().then(({ episodes, sample }) => {
+    if (sample) return;
+    const selected = featuredGuests.map((key) => episodes.find((ep) => ep.guid === key || ep.interviewSlug === key)).filter(Boolean);
+    if (!selected.length) return;
+    featured.querySelector('.tiles').innerHTML = selected.map((ep) => tileHTML(ep, { fullTitle: true })).join('');
+    featured.hidden = false;
+  });
+}
+
 const latest = $('[data-latest]');
 
 if (latest) {

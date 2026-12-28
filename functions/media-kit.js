@@ -12,7 +12,7 @@ export async function onRequestGet({ env }) {
   const body = `<main class="page editorial-flow printable" id="main">
     <section class="editorial-banner">
       <p class="eyebrow">Media Kit</p><h1 class="page-title">${esc(SHOW_NAME)}</h1>
-      <p class="page-lead">Independent, long-form sports interviews about the people and decisions behind the scoreboard.</p>
+      <p class="page-lead">Independent sports interviews about the people and decisions behind the scoreboard. More than 50 interviews conducted by the end of 2026.</p>
       <div class="cta-row print-controls"><button class="btn btn--outline-light" data-print hidden type="button">Print or save as PDF</button>
         ${mediaKitUrl ? `<a class="btn btn--outline-light" href="${esc(mediaKitUrl)}" download>Download Media Kit (PDF)</a>` : ''}</div>
     </section>
@@ -24,6 +24,7 @@ export async function onRequestGet({ env }) {
       <img src="/assets/ananya-600.webp" alt="Ananya Subramanian" width="600" height="600" decoding="async">
       <div class="editorial-copy"><h2 class="h2">Ananya Subramanian</h2>${presenterBio.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
     </section>
+    <section class="editorial-section editorial-split"><h2 class="h2">Interview Portfolio</h2><div class="editorial-copy"><p>Explore published conversations with athletes, coaches and the people behind sport.</p><a class="btn btn--outline" href="/interviews">View All Interviews</a></div></section>
     <section class="editorial-section editorial-split"><h2 class="h2">Editorial Values</h2>
       <p>Give people in sport space to tell their own stories. Follow the early influences, setbacks and decisions that shaped each guest.</p></section>
     <section class="editorial-section editorial-split"><h2 class="h2">Partnerships and Bookings</h2>
