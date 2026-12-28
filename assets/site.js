@@ -122,7 +122,7 @@ const NAV = [
   ['about', '/about', 'Meet Ananya'],
   ['the-show', '/the-show', 'The Show'],
   ...(studioIsPublic ? [['studio', '/the-studio', 'The Studio']] : []),
-  ['work', '/work-with-me', 'Work With Me'],
+  ['work', '/work-with-me', 'Work With Ananya'],
   ['be-a-guest', '/be-a-guest', 'Be a Guest'],
 ];
 

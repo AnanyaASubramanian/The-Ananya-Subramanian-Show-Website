@@ -1,9 +1,17 @@
 /* Episode pages (server-rendered by functions/interviews/[slug].js): Play and Share. */
-import { $, bindPlayButton } from './site.js';
+import { $, $$, bindPlayButton } from './site.js';
+import { bindSaveButtons, recordView } from './story-storage.js';
 
 const dataEl = $('#episode-data');
 const ep = dataEl ? JSON.parse(dataEl.textContent) : null;
 bindPlayButton($('#ep-play'), ep);
+
+// Saved on this device only, for the watchlist and Recently viewed on For You.
+const saveEpisode = $('[data-save-episode]');
+if (saveEpisode) {
+  recordView(saveEpisode.dataset.saveEpisode);
+  bindSaveButtons(document.body, { announce: (message) => { $('#ep-share-status').textContent = message; } });
+}
 
 const share = $('#ep-share');
 const status = $('#ep-share-status');
@@ -75,8 +83,15 @@ if (transcript) {
     for (const row of rows) row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
     $('#transcript-status').textContent = query ? `${rows.filter((row) => !row.hidden).length} matching lines` : '';
   });
-  for (const button of transcript.querySelectorAll('[data-seek]')) {
+}
+
+if (document.querySelector('[data-video-src]')) {
+  // Chapter and transcript times.
+  for (const button of $$('[data-seek]')) {
     button.hidden = false;
     button.addEventListener('click', () => playVideo(Number(button.dataset.seek)));
   }
+  // A link from search, such as #t=95, puts the video at that moment.
+  const at = location.hash.match(/^#t=(\d{1,6})$/);
+  if (at) playVideo(Number(at[1]));
 }

@@ -9,6 +9,9 @@ export const showreelUrl = '';
 export const mediaKitUrl = '';
 export const audienceFigures = []; // { label, value, source, asOf }
 export const upcomingInterviews = []; // Public-safe { title, date, confirmed, approved }
+// Upcoming guests who may be named publicly. Used by the homepage and the question form.
+export const confirmedGuests = (now = Date.now()) => upcomingInterviews
+  .filter(({ title, date, confirmed, approved }) => title && approved && confirmed && Date.parse(date) > now);
 export const legacyCollections = {
   'champions-and-captains': 'Champions & Captains',
   'rising-stars': 'Rising Stars',
@@ -74,12 +77,13 @@ export const interviewDetails = {
     cover: '/assets/interview-covers/lloyd-jodah.webp',
     role: 'Founder, American College Cricket',
     organization: 'American College Cricket',
-    countries: [{ code: 'US', type: 'Organization' }],
+    countries: [{ code: 'GY', type: 'Upbringing' }, { code: 'US', type: 'Organization' }],
     bio: 'Lloyd Jodah founded American College Cricket.',
     summary: 'Building a future for college cricket in the United States.',
   },
   // These associations and roles are drawn from the show's published episode notes.
   'a4a66795-ab3c-4b9b-b048-4defb3a809d9': { // Geetika Kodali
+    cover: '/assets/interview-covers/geetika-kodali.webp',
     role: 'USA cricketer and former U19 captain',
     countries: [{ code: 'US', type: 'Sporting representation' }],
     collections: ['women-in-sport', 'champions-and-captains', 'international-athletes'],
@@ -87,24 +91,28 @@ export const interviewDetails = {
     highlights: ['Captaining the USA at the Under-19 Women’s T20 World Cup', 'Taking a hat-trick in The 6ixty'],
   },
   '3579abff-be66-4215-b329-0b13f5869453': { // Sindhu Sriharsha
+    cover: '/assets/interview-covers/sindhu-sriharsha.webp',
     role: 'Former USA Women’s national cricket captain',
     countries: [{ code: 'IN', type: 'Upbringing' }, { code: 'US', type: 'Sporting representation' }],
     collections: ['women-in-sport', 'champions-and-captains', 'international-athletes', 'leadership-and-resilience'],
     topics: ['Captaincy', 'Second chances', 'Motherhood and sport'],
   },
   '1cfd7e88-1929-40f9-bdc1-173ff356024a': { // Sushant Modani
+    cover: '/assets/interview-covers/sushant-modani.webp',
     role: 'USA cricketer',
     countries: [{ code: 'IN', type: 'Birthplace' }, { code: 'US', type: 'Sporting representation' }],
     collections: ['international-athletes', 'leadership-and-resilience', 'career-journeys'],
     topics: ['Selection setbacks', 'Second chances', 'International debut'],
   },
   '3f5ae8a8-433a-41cf-acef-a2656c3473ad': { // Bipul Sharma
+    cover: '/assets/interview-covers/bipul-sharma.webp',
     role: 'Cricketer and 2016 IPL champion',
     countries: [{ code: 'IN', type: 'Played in' }],
     collections: ['champions-and-captains'],
     highlights: ['Taking AB de Villiers’s wicket in the 2016 IPL final'],
   },
   '0f5e5c46-cb9e-4a1b-a30c-9649c480c49d': { // Kristopher Ramsaran
+    cover: '/assets/interview-covers/kristopher-ramsaran.webp',
     role: 'Cricketer and 2026 Major League Cricket champion',
     countries: [{ code: 'TT', type: 'Guest background' }, { code: 'US', type: 'Played in' }],
     collections: ['champions-and-captains'],
@@ -112,7 +120,8 @@ export const interviewDetails = {
   },
   'e68c2246-06dd-4c43-9d7c-c628bc04b3d3': { // Shaheed Keshvani
     role: 'High-performance coach and former Canada cricketer',
-    countries: [{ code: 'CA', type: 'Sporting representation' }],
+    countries: [{ code: 'CA', type: 'Sporting representation' }, { code: 'NP', type: 'Professional association' },
+      { code: 'AE', type: 'Professional association' }, { code: 'US', type: 'Professional association' }],
     collections: ['international-athletes'],
     topics: ['High-performance coaching', 'Strength and conditioning', 'Recovery'],
   },
@@ -145,6 +154,66 @@ export const interviewDetails = {
     countries: [{ code: 'US', type: 'Youth sporting representation' }],
     collections: ['rising-stars'],
     topics: ['Bowling craft', 'Handling pressure', 'Player development'],
+  },
+  // Country associations stated in the published notes. A guest is left out when the notes name no country.
+  '428a1cbc-75e5-4d0c-a7d9-3815d549a77e': { // Jaimin Pandya
+    cover: '/assets/interview-covers/jaimin-pandya.webp',
+    countries: [{ code: 'US', type: 'Professional association' }],
+  },
+  '53c91211-f824-4a71-8bdb-bf233641b3b8': { // Unni Krishnan
+    cover: '/assets/interview-covers/unni-krishnan.webp',
+    countries: [{ code: 'IN', type: 'Professional association' }, { code: 'AE', type: 'Professional association' }, { code: 'US', type: 'Professional association' }],
+  },
+  '47b4a8c5-50f9-45c3-87a2-906436cd9bd4': { // Gaurav Dhiman
+    countries: [{ code: 'IN', type: 'Youth sporting representation' }],
+  },
+  'f0a6220a-d8b4-4376-b23f-0c27f6712217': { // Prem Ahire. Northern Ireland is part of GB
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'GB', type: 'Professional association' }, { code: 'NZ', type: 'Professional association' }, { code: 'SG', type: 'Professional association' }],
+  },
+  '0e485fb3-61af-40f9-9f72-e61b69e4a5b6': { // Sharad Lumba
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'US', type: 'Played in' }],
+  },
+  'f2489260-c573-4466-b498-21a53e9cbdd5': { // Coach Nitish Salekar
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'TH', type: 'Played in' }, { code: 'ID', type: 'Professional association' }],
+  },
+  'b20f8bc1-5868-4a6d-896c-a7d0ea6e69cb': { // Los Angeles Lashings
+    countries: [{ code: 'US', type: 'Organization' }],
+  },
+  'ba5b5e55-bb38-42e6-9088-4ebc7a61db32': { // Sujith Gowda
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'US', type: 'Played in' }],
+  },
+  '8c13497c-1c15-4f43-8a89-a74b774a858b': { // Sujit Nayak
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'US', type: 'Played in' }],
+  },
+  '392795aa-8b99-4b04-b7c1-4989757b28d3': { // Ujjwal Vinnakota
+    countries: [{ code: 'US', type: 'Played in' }],
+  },
+  'dfad0a50-1241-4800-a32f-f55cd62bd63b': { // Shadley van Schalkwyk
+    countries: [{ code: 'US', type: 'Sporting representation' }],
+  },
+  '73d081b9-1119-4396-b724-56c6158d8ee7': { // Shashwat Kohli
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'US', type: 'Played in' }],
+  },
+  '0d6e6454-adc0-4e63-b9b2-fffdec597008': { // Marty Kain
+    countries: [{ code: 'US', type: 'Professional association' }],
+  },
+  'fba7edd1-1eb3-47d0-b215-9802f9e20975': { // Karthik Gattepalli
+    countries: [{ code: 'US', type: 'Youth sporting representation' }],
+  },
+  '9022510d-9a5f-42ca-b678-09277ca872b7': { // Coach Vincent
+    countries: [{ code: 'IN', type: 'Played in' }, { code: 'US', type: 'Professional association' }],
+  },
+  '2b02cd8a-f6c9-4309-ac30-11ee68e965df': { // RJ Nivi
+    countries: [{ code: 'IN', type: 'Professional association' }],
+  },
+  '29ea79db-8239-4e2c-b448-2b9503e98a29': { // Rayaan Taj
+    countries: [{ code: 'US', type: 'Upbringing' }, { code: 'US', type: 'Youth sporting representation' }],
+  },
+  '10a8659e-715d-410f-b5eb-356db655fef3': { // Adnit Jhamb
+    countries: [{ code: 'US', type: 'Youth sporting representation' }],
+  },
+  '26b13cff-60d3-4181-9c73-f24a133e0e91': { // Utkarsh Srivastava
+    countries: [{ code: 'US', type: 'Youth sporting representation' }],
   },
 };
 

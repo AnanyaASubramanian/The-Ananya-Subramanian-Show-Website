@@ -24,3 +24,11 @@ INQUIRY_EMAIL_HOURLY_LIMIT=3
 INQUIRY_DUPLICATE_MINUTES=10
 INQUIRY_DAILY_LIMIT=80
 INQUIRY_MONTHLY_LIMIT=2500
+
+# Optional AI answers on Ask the Show. This calls a paid service, so it stays off until enabled.
+ASK_ENABLED=false
+ANTHROPIC_API_KEY=replace_with_claude_api_key
+ASK_MODEL=claude-opus-5-6
+ASK_IP_HOURLY_LIMIT=6
+ASK_DAILY_LIMIT=40
+ASK_MONTHLY_LIMIT=300

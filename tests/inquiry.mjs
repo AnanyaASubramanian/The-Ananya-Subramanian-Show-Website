@@ -347,4 +347,25 @@ for (const [file, type] of [['be-a-guest.html', 'Guest'], ['work-with-me.html', 
   assert(choices.length);
   for (const choice of choices) assert(validateInquiry({ type, fields: { ...source, [select]: choice } }).inquiry, choice);
 }
+// Suggest a Guest is rendered on the server, and its question form follows the announced guests.
+const { onRequestGet: suggestPage } = await import('../functions/suggest-a-guest.js');
+const { upcomingInterviews } = await import('../assets/editorial.js');
+const announced = [...upcomingInterviews];
+const contact = { 'Full name': 'Jane', Email: 'jane@example.com' };
+const suggestion = { ...contact, 'I would like to suggest': 'A guest', 'Athlete or sporting professional': 'Sam Lee', 'Sport or profession': 'Hockey', 'Public link': 'https://example.com/sam', Suggestion: 'A great story' };
+const question = { ...contact, 'Confirmed guest': 'Asha Verma', Question: 'How did it start?' };
+upcomingInterviews.length = 0;
+assert(!validateInquiry({ type: 'Question', fields: question }).inquiry, 'No announced guest, no questions');
+upcomingInterviews.push({ title: 'Asha Verma', date: '2999-01-01', confirmed: true, approved: true }, { title: 'Past Guest', date: '2020-01-01', confirmed: true, approved: true });
+const suggestHTML = await (await suggestPage()).text();
+assert(suggestHTML.includes(`src="/assets/inquiry.js?v=${version}"`), `Update the script address in suggest-a-guest.js to ?v=${version}`);
+for (const [type, source] of [['Suggestion', suggestion], ['Question', question]]) {
+  const form = suggestHTML.match(new RegExp(`<form class="inquiry-form" data-inquiry="${type}" method="post"[\\s\\S]*?</form>`))[0];
+  assert.deepEqual([...form.matchAll(/<(?:input|select|textarea)[^>]* name="([^"]+)"/g)].map((match) => match[1]), [...Object.keys(source), 'trap']);
+  const [, select, options] = form.match(/<select name="([^"]+)"[^>]*>(.*?)<\/select>/);
+  for (const [, choice] of options.matchAll(/<option>([^<]+)/g)) assert(validateInquiry({ type, fields: { ...source, [select]: choice } }).inquiry, choice);
+}
+assert(!validateInquiry({ type: 'Question', fields: { ...question, 'Confirmed guest': 'Past Guest' } }).inquiry);
+assert(!validateInquiry({ type: 'Suggestion', fields: { ...suggestion, 'Public link': 'javascript:alert(1)' } }).inquiry);
+upcomingInterviews.splice(0, Infinity, ...announced);
 console.log('Passed inquiry validation, Turnstile, honeypot, rate limits, duplicates, concurrency, quota caps, Resend failures, Reply-To, privacy and form parity with no network traffic.');

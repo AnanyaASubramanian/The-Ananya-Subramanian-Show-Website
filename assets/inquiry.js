@@ -2,7 +2,10 @@ import { $$, EMAIL } from './site.js';
 
 const unavailable = `The form is unavailable right now. Please email ${EMAIL}.`;
 
-async function loadTurnstile() {
+let turnstile; // One script and one status check, however many forms the page has.
+const loadTurnstile = () => (turnstile ??= requestTurnstile());
+
+async function requestTurnstile() {
   const response = await fetch('/api/inquiry', { cache: 'no-store' });
   if (!response.ok) throw new Error(`Inquiry service returned HTTP ${response.status}`);
   const { siteKey } = await response.json();
@@ -100,8 +103,8 @@ for (const form of $$('[data-inquiry]')) {
       .filter(([name]) => !['cf-turnstile-response', 'trap'].includes(name)));
     if (!validate()) return;
     if (!challenge) {
-      error.textContent = blocked || (widget === undefined ? 'The verification is still loading. Please wait a moment, then press Send Inquiry.'
-        : 'Please complete the verification above, then press Send Inquiry.');
+      error.textContent = blocked || (widget === undefined ? `The verification is still loading. Please wait a moment, then press ${label}.`
+        : `Please complete the verification above, then press ${label}.`);
       return;
     }
 
@@ -131,7 +134,7 @@ for (const form of $$('[data-inquiry]')) {
       console.error('Inquiry form:', problem);
       // The server refuses an identical repeat, so trying again cannot send two emails.
       status.textContent = '';
-      error.textContent = `We could not confirm that your inquiry was sent. Please press Send Inquiry again or email ${EMAIL}.`;
+      error.textContent = `We could not confirm that your inquiry was sent. Please press ${label} again or email ${EMAIL}.`;
     } finally {
       sending = false;
       button.disabled = false;

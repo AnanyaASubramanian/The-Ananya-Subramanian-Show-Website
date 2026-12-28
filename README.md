@@ -10,6 +10,10 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 | `/interviews` | `functions/interviews/index.js`, a server-rendered archive of all published interviews |
 | `/interviews/<guest-slug>` | `functions/interviews/[slug].js` |
 | `/interviews/<category-slug>` | Same route dispatcher, rendered with the shared `functions/_lib/interview-archive.js` template |
+| `/journeys` | `functions/journeys/index.js`, Explore Stories and its combined filters |
+| `/journeys/<theme>` | `functions/journeys/[slug].js`, one page for each story collection |
+| `/journeys/for-you`, `story-vault`, `ask`, `sporting-world`, `career-pathways`, `watchlist` | Same route file. `/journeys/surprise` redirects to a random interview |
+| `/suggest-a-guest` | `functions/suggest-a-guest.js` |
 | `/about` | `about.html`, the Meet Ananya portfolio |
 | `/the-show` | `the-show.html` |
 | `/the-journey` | `functions/the-journey.js` |
@@ -34,6 +38,50 @@ New interviews need no deployment. Every page reads the same RSS feed through `p
 Apple Podcasts and YouTube buttons are discovered when an interview page loads. Apple is matched by RSS GUID in Apple's catalog, with a title and release-date check against the public show listing as a backup. YouTube is matched on the show's official channel using the title, guest and runtime. Keep the same guest name and a recognizable episode title when posting the full video. The existing D1 binding retains verified matches so they remain available if a catalog is temporarily down or drops older entries. Public metadata and page caches may take time to update. No website edit, platform API key or paid service is needed.
 
 `assets/episodes.js` handles RSS parsing, shared card markup, sport detection and slugs. The first interview with a guest normally uses their short name slug. Returning guests receive an additional suffix. Only sports with published interviews appear as public filters. For a sport the keyword rules miss, use the existing sport override with the display name, including `Other Sports` if appropriate.
+
+## Journeys
+
+Interviews are organized by who the guest is. Journeys is organized by the story, and the two systems are independent. Both link to the same interview pages.
+
+| File | Purpose |
+| --- | --- |
+| `assets/story-profiles.js` | Story themes, career milestones, shared teams and optional chapters for each RSS GUID |
+| `assets/story-discovery.js` | The ten themes, automatic rules, career pathways and Story of the Day |
+| `functions/_lib/story-search.js` | Search over titles, notes, topics, milestones, quotes, chapters and transcripts |
+| `assets/story-storage.js` | Watchlist, choices and viewing history, kept only in the visitor's browser |
+| `functions/_lib/world-map.js` | Map outlines from Natural Earth (public domain) |
+
+New interviews appear in Journeys without a deployment. Themes are chosen in this order:
+
+1. An entry in `assets/story-profiles.js`. Each theme needs an excerpt copied word for word from the published title or notes. `themes: {}` keeps an interview out of every collection.
+2. A line in the RSS show notes, such as `Story themes: Overcoming Setbacks, Career Transitions`.
+3. Automatic rules, which need a clear sentence in the notes. They miss some themes and can misjudge others, so review new interviews.
+
+Run `node scripts/review-story-themes.mjs` after publishing. It lists automatic matches, interviews without a theme and excerpts that no longer match the published notes.
+
+Add `quotes`, `transcript` and `countries` in `assets/editorial.js`, and `chapters` in `assets/story-profiles.js`, only after checking them against the recording. They then appear in the Story Vault, on the interview page and in Ask the Show, with links to the exact moment. The notes can also hold chapters, one `12:30 Title` line each. No transcripts, chapters or quotes have been added yet, so results currently come from the show notes and are labelled that way.
+
+After editing `assets/story-discovery.css` or a Journeys script, raise its `?v=` number wherever it is loaded.
+
+### Ask the Show
+
+Ask the Show is a normal search until AI answers are enabled. With them on, a visitor can press **Write an Answer**. The server sends the matching passages and the question to the Claude API and shows only cited statements. If the interviews don't support an answer, the page says so.
+
+This is a paid external service. To enable it:
+
+1. Apply the migration: `npx wrangler d1 execute ananya-show-newsletter --remote --file migrations/0004_ask_usage.sql`
+2. Create a Claude API key in the [Claude Console](https://platform.claude.com/) and set a monthly spend limit there.
+3. In the Pages project, add `ANTHROPIC_API_KEY` as a secret and set `ASK_ENABLED` to `true`. The existing `NEWSLETTER_DB` binding and `NEWSLETTER_RATE_SECRET` are also required.
+4. Deploy, then try several questions, including one the archive can't answer.
+
+| Optional variable | Default | Meaning |
+| --- | --- | --- |
+| `ASK_MODEL` | `claude-opus-5-6` | `claude-haiku-5-5` costs much less but should be checked for accuracy first |
+| `ASK_IP_HOURLY_LIMIT` | 6 | Answers per visitor network in a rolling hour |
+| `ASK_DAILY_LIMIT` | 40 | Answers per UTC day |
+| `ASK_MONTHLY_LIMIT` | 300 | Answers per UTC month. 0 pauses answers |
+
+An answer with the default model is estimated at $0.02 to $0.03, and at most about $0.10. The monthly cap therefore limits the cost to about $30. These are estimates from December 2026 prices, so check [current pricing](https://platform.claude.com/docs/en/about-claude/pricing). The default model requires 30-day data retention at Anthropic. This site doesn't store or log questions.
 
 ## Update the brand and contact details
 
@@ -133,14 +181,14 @@ The repository audit found a buildless HTML/CSS/JavaScript site, Cloudflare Page
 
 ## Contact forms
 
-Be a Guest and Work With Me post to `functions/api/inquiry.js`. It validates the fields, verifies Turnstile, applies rate limits and sends one transactional email. The visitor sees the success message only after Resend returns an email ID.
+Be a Guest, Work With Ananya and Suggest a Guest post to `functions/api/inquiry.js`. It validates the fields, verifies Turnstile, applies rate limits and sends one transactional email. The visitor sees the success message only after Resend returns an email ID.
 
 | Setting | Value |
 | --- | --- |
 | From | `The Ananya Subramanian Show <inquiries@updates.theananyashow.com>` |
 | To | `EMAIL` in `assets/site.js` |
 | Reply-To | The address the visitor entered |
-| Subject | `Guest inquiry from <name>` or `Partnership inquiry from <name>` |
+| Subject | `Guest inquiry from <name>`, `Partnership inquiry from <name>`, `Suggestion inquiry from <name>` or `Question inquiry from <name>` |
 
 The endpoint uses settings that already exist in production: `RESEND_API_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `NEWSLETTER_RATE_SECRET` (at least 32 characters) and the `NEWSLETTER_DB` D1 binding. It works with both newsletter flags set to `false` and never adds a contact, segment member or broadcast.
 
@@ -174,7 +222,7 @@ npx wrangler d1 execute ananya-show-newsletter --remote --command "SELECT date(c
 npx wrangler d1 execute ananya-show-newsletter --remote --file migrations/0003_inquiries.sql
 ```
 
-After editing `assets/inquiry.js`, update its `?v=` version in both pages. `node tests/inquiry.mjs` fails and prints the new value until you do. The live domain lets browsers keep scripts for four hours, so without a new version returning visitors run the old script against the new form.
+After editing `assets/inquiry.js`, update its `?v=` version in both pages and in `functions/suggest-a-guest.js`. `node tests/inquiry.mjs` fails and prints the new value until you do. The live domain lets browsers keep scripts for four hours, so without a new version returning visitors run the old script against the new form.
 
 `functions/_middleware.js` adds the HTTPS (HSTS), anti-framing and content-type headers. It also returns 404 for repository files that are not part of the site: dotfiles, Markdown, `functions`, `migrations`, `tests` and `workers`. If the form's fields, providers or retention change, update `functions/privacy.js`.
 
@@ -191,6 +239,8 @@ Run `node tests/inquiry.mjs` for the automated checks, which send no email. To s
 
 2. Follow the local D1 steps [below](#2-test-locally-then-deploy-with-sending-disabled), also applying `migrations/0003_inquiries.sql`, and start the local site.
 3. Submit a form using an address other than the recipient inbox. In Gmail, open the message and click **Reply**. The To field should show the address you entered.
+
+Suggestions and questions are only emailed. The website never displays them. The question form on Suggest a Guest appears when an upcoming guest is confirmed in `assets/editorial.js`.
 
 ## New interview email subscriptions
 

@@ -52,7 +52,7 @@ export function renderPage({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="${FONTS}" rel="stylesheet">
-  ${['/assets/site.css?v=2', ...styles].map((s) => `<link rel="stylesheet" href="${s}">`).join('\n  ')}
+  ${['/assets/site.css?v=3', ...styles].map((s) => `<link rel="stylesheet" href="${s}">`).join('\n  ')}
   <link rel="alternate" type="application/rss+xml" title="${esc(SHOW_NAME)}" href="/feed">
   ${['/assets/site.js', ...scripts].map((s) => `<script type="module" src="${s}"></script>`).join('\n  ')}
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}

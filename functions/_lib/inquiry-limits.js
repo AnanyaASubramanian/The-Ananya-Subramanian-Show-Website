@@ -19,12 +19,12 @@ async function hash(env, scope, value) {
 }
 
 // One IPv6 visitor controls a whole /64, so count the network rather than the address.
-function network(ip) {
+export function network(ip) {
   return ip.includes(':') ? ip.split('::')[0].split(':').slice(0, 4).join(':') : ip;
 }
 
 // Resend's free quotas follow UTC calendar days and months.
-function periods(now) {
+export function periods(now) {
   const date = new Date(now * 1000);
   return { day: now - now % 86400, month: Date.UTC(date.getUTCFullYear(), date.getUTCMonth()) / 1000 };
 }
