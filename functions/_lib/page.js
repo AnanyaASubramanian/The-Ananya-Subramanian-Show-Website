@@ -2,6 +2,8 @@
 // header, footer and mini player as the static pages. Not a route.
 import { SITE_URL, SHOW_NAME, headerHTML, footerHTML, playerHTML } from '../../assets/site.js';
 import { esc } from '../../assets/episodes.js';
+import { hasSportsIndustryCategory } from '../../assets/discovery.js';
+import { publishedThemes } from '../../assets/story-discovery.js';
 import { TTL } from './feed.js';
 
 const DEFAULT_IMAGE = `${SITE_URL}/assets/social-preview-2026-12.jpg`;
@@ -12,7 +14,8 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;7
 export function renderPage({
   title, description, path, page = '', body,
   image = '', imageAlt = '', squareImage = false, ogType = 'website',
-  status = 200, cache = `public, max-age=${TTL}`, jsonLd = null, scripts = [], styles = [], noindex = false, industryAvailable,
+  status = 200, cache = `public, max-age=${TTL}`, jsonLd = null, scripts = [], styles = [], noindex = false,
+  episodes, // the full archive, when the page has loaded it: the menus then list only what is published
 }) {
   const url = SITE_URL + path;
   const img = image ? (/^https?:/i.test(image) ? image : SITE_URL + image) : DEFAULT_IMAGE;
@@ -23,6 +26,7 @@ export function renderPage({
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${alt}">`;
+  const published = episodes ? { industryAvailable: hasSportsIndustryCategory(episodes), themes: publishedThemes(episodes) } : {};
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -52,14 +56,14 @@ export function renderPage({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="${FONTS}" rel="stylesheet">
-  ${['/assets/site.css?v=3', ...styles].map((s) => `<link rel="stylesheet" href="${s}">`).join('\n  ')}
+  ${['/assets/site.css?v=4', ...styles].map((s) => `<link rel="stylesheet" href="${s}">`).join('\n  ')}
   <link rel="alternate" type="application/rss+xml" title="${esc(SHOW_NAME)}" href="/feed">
   ${['/assets/site.js', ...scripts].map((s) => `<script type="module" src="${s}"></script>`).join('\n  ')}
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="header" id="site-header" data-page="${esc(page)}">${headerHTML(page, path, industryAvailable)}</header>
+  <header class="header" id="site-header" data-page="${esc(page)}">${headerHTML(page, path, published)}</header>
 ${body}
 ${footerHTML()}
 ${playerHTML()}

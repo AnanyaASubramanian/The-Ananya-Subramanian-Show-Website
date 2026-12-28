@@ -1,13 +1,13 @@
-// /journeys/<tab> and /journeys/<story-theme>.
+// The For You pages, /journeys/<page>, and /journeys/<story-theme>.
 import { askEnabled } from '../_lib/ask.js';
-import { breadcrumbs, choice, countryName, facets, itemList, passageLink, plural, renderJourneys, saveButton, selectField, sentenceCase, storyCard, textParam, themeLinks, views, withEpisodes } from '../_lib/journeys.js';
+import { breadcrumbs, choice, countryName, facets, itemList, passageLink, plural, renderJourneys, saveButton, selectField, sentenceCase, storyCard, textParam, themeLinks, withEpisodes } from '../_lib/journeys.js';
 import { messagePage } from '../_lib/page.js';
 import { matcher, passageKinds, searchStories } from '../_lib/story-search.js';
 import { countryPoints, countryShapes, mapViewBox, otherLand } from '../_lib/world-map.js';
 import { themeContents, themeGroups } from './index.js';
 import { guestRoles, interviewCategories } from '../../assets/discovery.js';
 import { esc, episodeUrl, formatDate, join } from '../../assets/episodes.js';
-import { SHOW_NAME } from '../../assets/site.js';
+import { forYouPages, SHOW_NAME } from '../../assets/site.js';
 import { careerPathways, countryGroup, countryGroups, pathwayInterviews, storyOfTheDay, storyProfile, storyTags, storyThemes, themeFor, themePath } from '../../assets/story-discovery.js';
 
 const questions = [
@@ -245,7 +245,7 @@ const watchlist = (episodes) => renderJourneys({
 export function onRequestGet({ params: route, request, env }) {
   const slug = String(route.slug || '').toLowerCase();
   const url = new URL(request?.url ?? `https://theananyashow.com/journeys/${slug}`);
-  if (slug !== 'surprise' && !themeFor(slug) && !views.some((view) => view.slug && view.slug === slug)) {
+  if (slug !== 'surprise' && !themeFor(slug) && !forYouPages.some((page) => page.slug === slug)) {
     return messagePage({ status: 404, path: `/journeys/${slug}`, title: `Page not found · ${SHOW_NAME}`, heading: 'We couldn’t find that story',
       text: 'The link may have a typo. Every story collection is on the Journeys page.' });
   }

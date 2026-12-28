@@ -10,9 +10,9 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 | `/interviews` | `functions/interviews/index.js`, a server-rendered archive of all published interviews |
 | `/interviews/<guest-slug>` | `functions/interviews/[slug].js` |
 | `/interviews/<category-slug>` | Same route dispatcher, rendered with the shared `functions/_lib/interview-archive.js` template |
-| `/journeys` | `functions/journeys/index.js`, Explore Stories and its combined filters |
+| `/journeys` | `functions/journeys/index.js`, All Journeys and its combined filters |
 | `/journeys/<theme>` | `functions/journeys/[slug].js`, one page for each story collection |
-| `/journeys/for-you`, `story-vault`, `ask`, `sporting-world`, `career-pathways`, `watchlist` | Same route file. `/journeys/surprise` redirects to a random interview |
+| `/journeys/for-you`, `story-vault`, `ask`, `sporting-world`, `career-pathways`, `watchlist` | Same route file, the pages in the For You menu. `/journeys/surprise` redirects to a random interview |
 | `/suggest-a-guest` | `functions/suggest-a-guest.js` |
 | `/about` | `about.html`, the Meet Ananya portfolio |
 | `/the-show` | `the-show.html` |
@@ -46,10 +46,13 @@ Interviews are organized by who the guest is. Journeys is organized by the story
 | File | Purpose |
 | --- | --- |
 | `assets/story-profiles.js` | Story themes, career milestones, shared teams and optional chapters for each RSS GUID |
-| `assets/story-discovery.js` | The ten themes, automatic rules, career pathways and Story of the Day |
+| `assets/story-themes.js` | The ten themes, in menu order, and their automatic rules |
+| `assets/story-discovery.js` | Theme matching, filters, career pathways and Story of the Day |
 | `functions/_lib/story-search.js` | Search over titles, notes, topics, milestones, quotes, chapters and transcripts |
 | `assets/story-storage.js` | Watchlist, choices and viewing history, kept only in the visitor's browser |
 | `functions/_lib/world-map.js` | Map outlines from Natural Earth (public domain) |
+
+The Interviews, Journeys and For You menus are defined together in `DROPDOWNS` in `assets/site.js`. A theme appears in the Journeys menu once it has a published interview.
 
 New interviews appear in Journeys without a deployment. Themes are chosen in this order:
 
