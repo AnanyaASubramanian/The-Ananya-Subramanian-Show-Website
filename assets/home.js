@@ -1,6 +1,37 @@
-import { $, LINKS, loadEpisodes } from './site.js';
+import { $, LINKS, loadEpisodes, reduceMotion } from './site.js';
 import { presenterBio, showreelUrl, mediaKitUrl, studioIsPublic, studio, upcomingInterviews } from './editorial.js';
 import { esc, tileHTML, videoEmbed } from './episodes.js';
+
+const trailer = $('[data-trailer]');
+if (trailer) {
+  const video = $('video', trailer);
+  const playButton = $('[data-trailer-play]', trailer);
+  const soundButton = $('[data-trailer-sound]', trailer);
+  const sync = () => {
+    trailer.classList.toggle('is-playing', !video.paused);
+    trailer.classList.toggle('has-sound', !video.muted);
+    playButton.setAttribute('aria-label', video.paused ? 'Play trailer' : 'Pause trailer');
+    soundButton.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Turn sound off');
+  };
+  // A browser may refuse to play (battery saver, for example). The poster and play button remain.
+  const play = () => video.play().catch(sync);
+
+  for (const event of ['play', 'pause', 'volumechange']) video.addEventListener(event, sync);
+  playButton.addEventListener('click', () => (video.paused ? play() : video.pause()));
+  soundButton.addEventListener('click', () => {
+    video.muted = !video.muted;
+    if (!video.muted && video.paused) play();
+  });
+
+  // Visitors who ask their device for less motion see the poster until they press play.
+  if (reduceMotion) {
+    video.autoplay = false;
+    video.preload = 'none';
+    video.load();
+  }
+  sync();
+  $('.masthead__controls', trailer).hidden = false;
+}
 
 const studioPreview = $('[data-studio-preview]');
 if (studioPreview && studioIsPublic) {
