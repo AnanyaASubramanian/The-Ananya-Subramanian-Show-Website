@@ -118,6 +118,7 @@ import { categoryPath, hasSportsIndustryCategory, interviewCategories, sportsInd
 const NAV = [
   ['home', '/', 'Home'],
   ['guests', '/interviews', 'Interviews'],
+  ['journeys', '/journeys', 'Journeys'],
   ['about', '/about', 'Meet Ananya'],
   ['the-show', '/the-show', 'The Show'],
   ...(studioIsPublic ? [['studio', '/the-studio', 'The Studio']] : []),
