@@ -39,9 +39,9 @@ globalThis.fetch = async (input, init) => {
   return reply();
 };
 const reset = () => { calls = []; reply = good; sqlite.exec('DELETE FROM ask_usage'); };
-const ask = async (question = 'How does she handle pressure?', { settings = env, from = origin, ip = '192.0.2.1', type = 'application/json' } = {}) => {
+const ask = async (question = 'How does she handle pressure?', { settings = env, from = origin, ip = '192.0.2.1', type = 'application/json', theme } = {}) => {
   const response = await onRequestPost({ env: settings, request: new Request(`${origin}/api/ask`, { method: 'POST',
-    headers: { 'Content-Type': type, 'CF-Connecting-IP': ip, ...(from ? { Origin: from } : {}) }, body: JSON.stringify({ question }) }) });
+    headers: { 'Content-Type': type, 'CF-Connecting-IP': ip, ...(from ? { Origin: from } : {}) }, body: JSON.stringify({ question, theme }) }) });
   return { status: response.status, cache: response.headers.get('Cache-Control'), ...await response.json() };
 };
 
@@ -88,6 +88,11 @@ for (const [name, message] of Object.entries(replies)) {
 reset();
 result = await ask('Explain quantum physics');
 assert.ok(result.answered === false && calls.length === 0 && !sqlite.prepare('SELECT * FROM ask_usage').all().length, 'Nothing relevant costs nothing');
+
+// An answer uses only the story theme being searched. An unknown one is ignored.
+assert.ok((await ask(undefined, { theme: 'emerging-talent' })).answered === false && calls.length === 0);
+assert.ok((await ask(undefined, { theme: 'made-up' })).answered);
+reset();
 
 // Bad requests are refused before anything is counted.
 assert.equal((await ask(undefined, { from: 'https://attacker.example' })).status, 403);

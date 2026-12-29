@@ -1,21 +1,27 @@
 /* Episode pages (server-rendered by functions/interviews/[slug].js): Play and Share. */
 import { $, $$, bindPlayButton } from './site.js';
-import { bindSaveButtons, recordView } from './story-storage.js';
+import { bindSaveButtons, recordView } from './saved-data.js';
 
 const dataEl = $('#episode-data');
 const ep = dataEl ? JSON.parse(dataEl.textContent) : null;
 bindPlayButton($('#ep-play'), ep);
 
+const status = $('#ep-share-status');
+let reset;
+
 // Saved on this device only, for the watchlist and Recently viewed on For You.
 const saveEpisode = $('[data-save-episode]');
 if (saveEpisode) {
   recordView(saveEpisode.dataset.saveEpisode);
-  bindSaveButtons(document.body, { announce: (message) => { $('#ep-share-status').textContent = message; } });
+  bindSaveButtons(document.body, { announce: (message, ok) => {
+    clearTimeout(reset);
+    status.textContent = message;
+    // A problem needs to be seen as well as heard.
+    status.className = ok ? 'sr-only' : 'journeys-alert';
+  } });
 }
 
 const share = $('#ep-share');
-const status = $('#ep-share-status');
-let reset;
 
 async function copy(text) {
   try {
@@ -42,6 +48,7 @@ if (share) {
     const url = location.href.split('#')[0];
     const ok = await copy(url);
     label.textContent = ok ? 'Link copied' : 'Copy failed';
+    status.className = 'sr-only';
     status.textContent = ok ? 'Link copied' : `Couldn't copy. The link is ${url}`;
     share.classList.toggle('copied', ok);
     clearTimeout(reset);

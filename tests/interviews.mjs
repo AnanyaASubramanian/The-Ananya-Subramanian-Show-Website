@@ -1,11 +1,14 @@
 // All Interviews search and profession pages, checked against a local feed
 // with one episode for every profile in assets/guest-profiles.js.
 import assert from 'node:assert/strict';
-import { onRequestGet as archive } from '../functions/interviews/index.js';
+import { onRequestGet as archive } from '../functions/interviews/all.js';
+import { onRequestGet as landing } from '../functions/interviews/index.js';
+import { onRequestGet as journeys } from '../functions/journeys/index.js';
+import { onRequest as middleware } from '../functions/_middleware.js';
 import { onRequestGet as interview } from '../functions/interviews/[slug].js';
 import { getEpisodes } from '../functions/_lib/feed.js';
 import { editorialCollections, relatedInterviews } from '../assets/discovery.js';
-import { guestProfessions, guestProfiles } from '../assets/guest-profiles.js';
+import { categoryCovers, guestProfessions, guestProfiles } from '../assets/guest-profiles.js';
 import { roleTerms } from '../assets/guest-classification.js';
 import { declaredRoles, tileHTML } from '../assets/episodes.js';
 import { searchText } from '../assets/interview-search.js';
@@ -45,6 +48,13 @@ assert.deepEqual(cards[0].tags, []);
 for (const query of ['JOSE nun', 'womens', "Women's", 'under 19', 'Under-19']) assert.ok(find(query).includes(cards[0]), query);
 assert.equal(find('zzzz').length, 0);
 
+// Every card has its own Save button, on the archive and on each category page.
+const saveable = (text) => [...text.matchAll(/<article class="story-card" data-episode="([^"]+)"[\s\S]*?data-save-episode="([^"]+)"[\s\S]*?<\/article>/g)].map(([, card, button]) => {
+  assert.equal(card, button);
+  return card;
+});
+assert.deepEqual(saveable(html), episodes.map(({ interviewSlug }) => interviewSlug));
+
 // Each category is searchable by name, and its page works and has no search bar.
 for (const { slug, title, interviews } of collections) {
   for (const ep of interviews) assert.ok(find(title).some(({ path }) => path === `/interviews/${ep.interviewSlug}`));
@@ -52,7 +62,66 @@ for (const { slug, title, interviews } of collections) {
   const page = await response.text();
   assert.equal(response.status, 200);
   assert.equal(page.split('<a class="tile"').length - 1, interviews.length);
+  assert.deepEqual(saveable(page), interviews.map(({ interviewSlug }) => interviewSlug));
+  assert.ok(page.includes('data-journeys-status') && page.includes('/assets/story-discovery-ui.js'));
   assert.doesNotMatch(page, /interview-search|data-search-text/);
+  const more = page.split('id="more-voices-title">More Voices<')[1];
+  assert.deepEqual([...more.matchAll(/<li><a href="([^"]+)">[\s\S]*?<small>(\d+) interview/g)].map(([, path, count]) => [path, Number(count)]),
+    collections.filter((other) => other.slug !== slug).map((other) => [`/interviews/${other.slug}`, other.interviews.length]));
+  assert.ok(more.includes('Know someone we should interview? <a class="text-link" href="/suggest-a-guest">Suggest a Guest</a>.') && more.includes('href="/journeys">Discover Journeys</a>.'));
+}
+
+// The landing page: one collection for each category, with its cover and count, and a link to every interview.
+const landingHtml = await (await landing({ env: {} })).text();
+const rows = [...landingHtml.split('<ol class="story-contents">')[1].split('</ol>')[0].matchAll(/<li><a href="([^"]+)">\s*<img[^>]* src="([^"]+)"[\s\S]*?<strong>([^<]+)<\/strong>\s*<span>([^<]+)<\/span>\s*<small>(\d+) interviews?</g)].map((row) => row.slice(1));
+assert.deepEqual(rows.map(([path, , , , count]) => [path, Number(count)]), collections.map(({ slug, interviews }) => [`/interviews/${slug}`, interviews.length]));
+assert.equal(rows.length, 8);
+assert.match(landingHtml, /<h1 class="page-title">The People Who Make Sport\.<\/h1>/);
+assert.ok(landingHtml.includes(`href="/interviews/all">View All ${episodes.length} Interviews<`));
+assert.doesNotMatch(landingHtml, /data-interview-search|data-search-text/);
+assert.match(html, /data-interview-search/);
+assert.match(html, /<link rel="canonical" href="https:\/\/theananyashow\.com\/interviews\/all">/);
+// The Voices menu: the landing page, then the categories in order. The archive is linked from the landing page only.
+for (const page of [html, landingHtml]) {
+  const menu = page.match(/id="interviews-submenu"[^>]*>([\s\S]*?)<\/ul>/)[1];
+  assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)</g)].map(([, path, label]) => [path, label]),
+    [['/interviews', 'All Voices'], ...collections.map(({ slug, title }) => [`/interviews/${slug}`, title.replace('&', '&amp;')])]);
+}
+assert.deepEqual(Object.keys(categoryCovers).sort(), collections.map(({ slug }) => slug).sort());
+// A cover without a profile is a returning guest's newer interview, which this feed doesn't contain.
+for (const { slug, interviews } of collections) {
+  const guid = categoryCovers[slug];
+  if (guestProfiles[guid]) assert.ok(interviews.some((ep) => ep.guid === guid), `${slug} cover is not in that category`);
+}
+
+// The filters give the same interviews on both landing pages, alone and combined.
+const visit = async (page, path) => (await page({ env: {}, request: new Request(`https://theananyashow.com${path}`) }));
+const guestsIn = (text) => [...text.matchAll(/<article class="story-card" data-episode="([^"]+)"/g)].map(([, slug]) => slug);
+for (const query of ['role=Athlete', 'theme=breaking-barriers', 'sport=Cricket', 'guest=jose', 'topic=marker3x', 'role=Athlete&theme=breaking-barriers&sport=&country=&guest=&topic=', 'topic=zzzz']) {
+  const [ours, theirs] = await Promise.all([visit(landing, `/interviews?${query}`), visit(journeys, `/journeys?${query}`)]);
+  const text = await ours.text();
+  assert.deepEqual(guestsIn(text), guestsIn(await theirs.text()), query);
+  assert.equal(guestsIn(text).length === 0, query === 'topic=zzzz', query);
+  assert.equal(ours.headers.get('Cache-Control'), 'private, no-store');
+  assert.match(text, /content="noindex"/);
+}
+const finder = landingHtml.split('id="results"')[1];
+assert.deepEqual([...finder.matchAll(/ name="(\w+)"/g)].map(([, name]) => name), ['role', 'sport', 'country', 'theme', 'guest', 'topic']);
+for (const text of ['>Find a specific interview.<', '>Find Interviews<', '>Surprise Me<', 'href="/journeys">Discover Journeys<', 'href="/suggest-a-guest">Suggest a Guest<']) assert.ok(finder.includes(text), text);
+assert.ok(!landingHtml.includes('Looking for someone in particular?'));
+// Submitting the form, or removing one of its filters, must not be mistaken for an old directory link.
+const two = await (await visit(landing, '/interviews?role=Athlete&sport=&country=&theme=&guest=&topic=marker')).text();
+const removals = [...two.matchAll(/href="([^"]+)" aria-label="Remove filter/g)].map(([, href]) => href.replaceAll('&amp;', '&'));
+assert.equal(removals.length, 2);
+for (const path of ['/interviews?role=Athlete&sport=&country=&theme=&guest=&topic=', ...removals]) {
+  const passed = await middleware({ request: new Request(`https://theananyashow.com${path}`), env: {}, next: () => new Response('ok') });
+  assert.equal(passed.status, 200, path);
+}
+
+// Old directory links still lead to a category, or to All Interviews when none matches.
+for (const [from, to] of [['/guests', '/interviews'], ['/interviews?collection=athletes', '/interviews/athletes#'], ['/interviews?role=Coach', '/interviews/coaches#'], ['/interviews?q=karachi', '/interviews/all#']]) {
+  const moved = await middleware({ request: new Request(`https://theananyashow.com${from}`), env: {}, next: () => new Response('') });
+  assert.deepEqual([moved.status, moved.headers.get('Location')], [301, `https://theananyashow.com${to}`]);
 }
 
 // Publishing: the same site code, with a feed that changes underneath it.

@@ -1,5 +1,5 @@
-// Browser behaviour for the Journeys pages. Links, filters and searches work without it.
-import { bindSaveButtons, clearSaved, readSaved, writeSaved } from './story-storage.js';
+// Browser behaviour for the Journeys and Voices pages. Links, filters and searches work without it.
+import { bindSaveButtons, clearSaved, readSaved, storageMode, writeSaved } from './saved-data.js';
 
 const root = document.querySelector('[data-journeys]');
 const status = root.querySelector('[data-journeys-status]');
@@ -54,6 +54,7 @@ function showWatchlist() {
   // An interview that is no longer published is skipped but stays saved.
   const list = readSaved('watchlist').map((slug) => bySlug.get(slug)).filter(Boolean);
   watchlist.hidden = false;
+  $('[data-session-note]').hidden = storageMode() === 'browser';
   $('[data-watchlist-empty]').hidden = list.length > 0;
   $('[data-cards]', watchlist).replaceChildren(...clones(list));
   paint();
@@ -75,6 +76,7 @@ if (form) {
     const stored = writeSaved('interests', interests);
     showInterests(interests, true);
     if (!interests.length) announce('Choose at least one story or profession first.', false);
+    else if (stored === 'session') announce('Here are your stories. This browser isn’t keeping saved data, so your choices last until you close this tab.', false);
     else if (!stored) announce('Here are your stories. This browser is blocking saved data, so your choices won’t be remembered.', false);
     else announce('Your recommendations are ready.');
   });
@@ -112,6 +114,7 @@ if (watchlist) {
 
 /* ---------- Ask the Show ---------- */
 const ask = $('[data-ask]');
+const pending = new AbortController();
 if (ask) {
   const button = $('[data-ask-button]');
   const output = $('[data-ask-output]');
@@ -125,13 +128,16 @@ if (ask) {
     button.disabled = true;
     button.textContent = 'Reading the interviews…';
     let result;
+    const timer = setTimeout(() => pending.abort(), 60000);
     try {
       const response = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: ask.dataset.ask }), signal: AbortSignal.timeout(60000) });
+        body: JSON.stringify({ question: ask.dataset.ask, theme: ask.dataset.theme }), signal: pending.signal });
       result = await response.json();
     } catch {
       result = { message: 'The answer didn’t arrive. The interviews below still speak to your question.' };
     }
+    clearTimeout(timer);
+    if (!ask.isConnected) return; // The search was cleared while the answer was on its way.
     button.hidden = true;
     if (!result.answered) return output.replaceChildren(element('p', { textContent: result.message }));
     const answer = element('p', { className: 'ask-answer__text' });
@@ -145,4 +151,29 @@ if (ask) {
     output.replaceChildren(answer, element('h3', { className: 'journeys-h3', textContent: 'Sources' }), list,
       element('p', { className: 'journeys-note', textContent: 'AI can misread a source. Follow the links to hear the full conversation.' }));
   });
+}
+
+// Clear puts the page back to how it first opened. Saved interviews and choices are left alone.
+const clearAsk = $('[data-ask-clear]');
+if (clearAsk) {
+  const input = $('#story-query');
+  let submitted = false;
+  const update = () => { clearAsk.hidden = !input.value && !$('[data-ask-results]'); };
+  input.form.addEventListener('input', update);
+  input.form.addEventListener('submit', () => { submitted = true; });
+  // The browser can put the text back when a visitor returns with the Back button.
+  addEventListener('pageshow', () => { submitted = false; update(); });
+  clearAsk.addEventListener('click', () => {
+    if (submitted) window.stop(); // A search that is still loading.
+    submitted = false;
+    $('[data-ask-results]')?.remove();
+    pending.abort();
+    input.value = input.defaultValue = '';
+    $('[data-ask-welcome]').hidden = false;
+    history.replaceState(history.state, '', location.pathname);
+    announce('Search cleared.');
+    input.focus();
+    update();
+  });
+  update();
 }

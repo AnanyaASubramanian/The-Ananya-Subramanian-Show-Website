@@ -35,7 +35,9 @@ async function route({ request, next, env }) {
   const path = libraryPaths.includes(url.pathname) ? '/interviews' : url.pathname;
   const oldFilters = ['collection', 'role', 'topic', 'year', 'sort', 'sport', 'q'];
   const methodSupportsRedirect = ['GET', 'HEAD'].includes(request.method);
-  const oldDirectory = path === '/interviews' && oldFilters.some((key) => url.searchParams.has(key));
+  // The filters on /interviews reuse role, sport and topic, and always send theme, country and guest too.
+  const newFilters = ['theme', 'country', 'guest'].some((key) => url.searchParams.has(key));
+  const oldDirectory = path === '/interviews' && !newFilters && oldFilters.some((key) => url.searchParams.has(key));
   const oldIndustry = path.replace(/\/$/, '') === categoryPath(legacySportsIndustrySlug);
   if (methodSupportsRedirect && (oldDirectory || oldIndustry)) {
     const category = oldIndustry ? sportsIndustrySlug
@@ -45,7 +47,7 @@ async function route({ request, next, env }) {
       try { available = hasSportsIndustryCategory(await getEpisodes(env)); }
       catch { available = false; }
     }
-    url.pathname = available ? categoryPath(category) : '/interviews';
+    url.pathname = available ? categoryPath(category) : '/interviews/all';
     for (const key of oldFilters) url.searchParams.delete(key);
     const target = OTHER_DOMAINS.has(url.hostname) ? SITE_URL + url.pathname + url.search : url.href;
     return Response.redirect(target + '#', category === sportsIndustrySlug && !available ? 302 : 301);

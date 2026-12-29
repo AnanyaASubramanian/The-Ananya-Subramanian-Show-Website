@@ -7,13 +7,14 @@ import { episodePlatforms } from '../_lib/platform-catalog.js';
 import { youtubeEpisodeUrl } from '../_lib/youtube-episodes.js';
 import { renderPage, messagePage } from '../_lib/page.js';
 import {
-  esc, join, roleOf, formatDate, sanitizeHtml, tileHTML, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
+  esc, join, roleOf, formatDate, sanitizeHtml, episodeUrl, playerData, videoEmbed, youtubeEmbedUrl,
 } from '../../assets/episodes.js';
 import { SITE_URL, SHOW_NAME, ICON, extLink } from '../../assets/site.js';
 
 import { categoryPath, countryName, editorialCollections, relatedInterviews } from '../../assets/discovery.js';
 import { guestConnections, storyProfile, storyTags, themePath } from '../../assets/story-discovery.js';
 import { chaptersOf } from '../_lib/story-search.js';
+import { STORY_STYLES, storyCard } from '../_lib/journeys.js';
 import { renderInterviewArchive } from '../_lib/interview-archive.js';
 
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
@@ -102,7 +103,7 @@ export async function onRequestGet({ params, env }) {
   <main id="main" class="page">
     <nav class="crumbs" aria-label="Breadcrumb">
       <ol>
-        <li><a href="/interviews">Interviews</a></li>
+        <li><a href="/interviews">Voices</a></li>
         <li><a href="${esc(path)}" aria-current="page">${esc(ep.guest)}</a></li>
       </ol>
     </nav>
@@ -171,9 +172,9 @@ export async function onRequestGet({ params, env }) {
     ${more.length ? `<section class="more" aria-labelledby="more-title">
       <div class="section-head">
         <h2 class="h2" id="more-title">Related Interviews</h2>
-        <a class="text-link" href="/interviews">View All Interviews</a>
+        <a class="text-link" href="/interviews/all">View All Interviews</a>
       </div>
-      <div class="tiles tiles--three">${more.map((item) => tileHTML(item)).join('')}</div>
+      <div class="tiles tiles--three">${more.map((item) => storyCard(item)).join('')}</div>
     </section>` : ''}
 
     <nav class="pager" aria-label="More episodes">${pagerLink(older, 'prev')}${pagerLink(newer, 'next')}</nav>
@@ -206,8 +207,8 @@ export async function onRequestGet({ params, env }) {
     squareImage: true,
     ogType: 'article',
     jsonLd,
-    styles: ['/assets/story-discovery.css?v=3'],
-    scripts: ['/assets/episode.js?v=2'],
+    styles: [STORY_STYLES],
+    scripts: ['/assets/episode.js?v=3'],
   });
 }
 

@@ -106,16 +106,6 @@ export function storyMatches(ep, { theme = '', role = '', sport = '', country = 
     && (!topic || words(topic).every((word) => topicText(ep).includes(word)));
 }
 
-/* ---------- where a guest has represented, lived or worked ---------- */
-export const countryGroups = [
-  { key: 'representation', title: 'Sporting representation', types: ['Sporting representation', 'Youth sporting representation'] },
-  { key: 'birthplace', title: 'Birthplace', types: ['Birthplace'] },
-  { key: 'upbringing', title: 'Upbringing', types: ['Upbringing'] },
-  { key: 'professional', title: 'Professional association', types: ['Played in', 'Professional association', 'Organization'] },
-  { key: 'background', title: 'Guest background', types: ['Guest background', 'Nationality'] },
-];
-export const countryGroup = (type) => countryGroups.find(({ types }) => types.includes(type)) ?? countryGroups.at(-1);
-
 /* ---------- documented connections between guests ---------- */
 export function guestConnections(ep, episodes) {
   return (storyProfile(ep).affiliations ?? []).filter((key) => Object.hasOwn(affiliations, key)).map((key) => ({

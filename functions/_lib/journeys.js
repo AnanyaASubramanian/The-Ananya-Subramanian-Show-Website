@@ -1,11 +1,14 @@
 // Shared by the Journeys pages: the masthead, interview cards and data loading.
+// The Voices landing page uses the same masthead and collection list.
 import { getEpisodes } from './feed.js';
 import { messagePage, renderPage } from './page.js';
 import { countryName, guestRoles } from '../../assets/discovery.js';
 import { esc, episodeUrl, tileHTML } from '../../assets/episodes.js';
-import { countryOptions, storyTags, themePath } from '../../assets/story-discovery.js';
+import { countryOptions, storyTags } from '../../assets/story-discovery.js';
 import { SHOW_NAME, SITE_URL } from '../../assets/site.js';
 
+export const STORY_STYLES = '/assets/story-discovery.css?v=8';
+export const STORY_SCRIPT = '/assets/story-discovery-ui.js?v=7';
 export const viewPath = (slug) => (slug ? `/journeys/${slug}` : '/journeys');
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -39,35 +42,42 @@ export const facets = (episodes) => ({
 export const saveButton = (ep) =>
   `<button class="save-story" type="button" data-save-episode="${esc(ep.interviewSlug)}" aria-pressed="false" hidden><span class="sr-only">${esc(ep.guest)}: </span><span data-save-label>Save to Watchlist</span></button>`;
 
-export const themeLinks = (ep, { skip = '' } = {}) => {
-  const tags = storyTags(ep).filter(({ slug }) => slug !== skip);
-  return tags.length ? `<ul class="story-card__themes" aria-label="Stories in the interview with ${esc(ep.guest)}">${tags.map(({ slug, title }) =>
-    `<li><a href="${themePath(slug)}">${esc(title)}</a></li>`).join('')}</ul>` : '';
-};
-
-// The existing interview card with its story context. The excerpt is the show's own wording, so it is
-// labelled as show notes and never presented as something the guest said.
-export function storyCard(ep, { theme = '', excerpt = '' } = {}) {
-  const text = excerpt || (theme && storyTags(ep).find(({ slug }) => slug === theme)?.excerpt);
-  return `<article class="story-card" data-episode="${esc(ep.interviewSlug)}" data-themes="${storyTags(ep).map(({ slug }) => slug).join(' ')}" data-roles="${esc(guestRoles(ep).join('|'))}">
-      ${tileHTML(ep, { fullTitle: true })}
-      ${text ? `<p class="story-card__why"><span>From the show notes</span>${esc(sentenceCase(text))}</p>` : ''}
-      ${themeLinks(ep, { skip: theme })}
-      ${saveButton(ep)}
+// The existing interview card with its story. The description is the show's own wording, so it is never
+// set as a quote from the guest. Themes and professions stay in data attributes for recommendations.
+// `extra` sits above the Save button, which stays at the bottom of the card.
+export function storyCard(ep, { theme = '', extra = '' } = {}) {
+  const tags = storyTags(ep);
+  const text = tags.find(({ slug }) => slug === theme)?.excerpt || tags.find(({ excerpt }) => excerpt)?.excerpt;
+  return `<article class="story-card" data-episode="${esc(ep.interviewSlug)}" data-themes="${tags.map(({ slug }) => slug).join(' ')}" data-roles="${esc(guestRoles(ep).join('|'))}">
+      ${tileHTML(ep, { fullTitle: true, description: text ? sentenceCase(text) : '' })}
+      ${extra}${saveButton(ep)}
     </article>`;
 }
 export const sentenceCase = (text) => text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 
 export const passageLink = (ep, { seconds } = {}) => `${episodeUrl(ep)}${seconds === undefined ? '' : `#t=${seconds}`}`;
 
-export const industryNote = '<p class="journeys-switch">Looking for someone in particular? <a class="text-link" href="/interviews">Browse interviews by profession</a></p>';
+const suggestNote = '<p>Know someone whose story belongs here? <a class="text-link" href="/suggest-a-guest">Suggest a Guest</a></p>';
+export const industryNote = '<p class="journeys-switch">Looking for someone in particular? <a class="text-link" href="/interviews">Browse Voices</a></p>';
 
-// One layout for every Journeys and For You page. `view` is the slug of a For You page.
-export function renderJourneys({ episodes, view = '', path = viewPath(view), title, heading = title, eyebrow = view ? 'For You' : 'Journeys', lead, content,
-  description = lead, params, jsonLd = null, noindex = false, image, footer = true, cache }) {
-  const filtered = Boolean(params?.size);
-  const body = `
-  <main id="main" class="journeys" data-journeys data-view="${esc(view || 'explore')}">
+// Collections set like a contents page: a cover, title, description and interview count each.
+export const collectionContents = (groups, pathOf) => `<ol class="story-contents">${groups.map(({ slug, title, description, interviews, cover }) => `
+        <li><a href="${pathOf(slug)}">
+          <img class="art" src="${esc(coverOf(cover))}" alt="${esc(cover.alt)}" width="240" height="240" loading="lazy" decoding="async">
+          <span class="story-contents__body">
+            <strong>${esc(title)}</strong>
+            <span>${esc(description)}</span>
+            <small>${plural(interviews.length, 'interview')}</small>
+          </span>
+        </a></li>`).join('')}</ol>`;
+
+export const closingLinks = (...notes) => `<aside class="journeys-foot" aria-label="More ways to take part">
+        ${notes.join('\n        ')}
+      </aside>`;
+
+// The dark masthead and the page below it. `foot` is a closingLinks() block.
+export const mastheadPage = ({ view, eyebrow, heading, lead, content, foot = '' }) => `
+  <main id="main" class="journeys" data-journeys data-view="${esc(view)}">
     <header class="journeys-masthead">
       <div class="journeys-masthead__inner">
         <p class="eyebrow">${esc(eyebrow)}</p>
@@ -78,16 +88,22 @@ export function renderJourneys({ episodes, view = '', path = viewPath(view), tit
     <div class="page journeys-page">
       <p class="sr-only" role="status" data-journeys-status></p>
       ${content}
-      ${footer ? `<aside class="journeys-foot" aria-label="More ways to take part">
-        <p>Know someone whose story belongs here? <a class="text-link" href="/suggest-a-guest">Suggest a Guest</a></p>
-        ${industryNote}
-      </aside>` : ''}
+      ${foot}
     </div>
   </main>`;
+
+// One layout for every Journeys and For You page. `view` is the slug of a For You page.
+export function renderJourneys({ episodes, view = '', path = viewPath(view), title, heading = title, eyebrow = view ? 'For You' : 'Journeys', lead, content,
+  description = lead, params, jsonLd = null, noindex = false, image, footer = true, cache }) {
+  const filtered = Boolean(params?.size);
+  const body = mastheadPage({
+    view: view || 'explore', eyebrow, heading, lead, content,
+    foot: footer ? closingLinks(suggestNote, industryNote) : '',
+  });
   return renderPage({
     title: `${title} · ${SHOW_NAME}`, description, path, body, jsonLd, episodes,
     page: view ? (view === 'for-you' ? view : 'for-you-page') : path === '/journeys' ? 'journeys' : 'journeys-theme',
-    styles: ['/assets/story-discovery.css?v=3'], scripts: ['/assets/story-discovery-ui.js?v=3'],
+    styles: [STORY_STYLES], scripts: [STORY_SCRIPT],
     // Searches and filters are personal to one visitor and would only add thin pages to search engines.
     cache: cache ?? (filtered ? 'private, no-store' : undefined), noindex: noindex || filtered,
     ...(image ? { image: coverOf(image), imageAlt: image.details.photoAlt || image.alt, squareImage: true } : {}),
