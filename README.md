@@ -7,12 +7,13 @@ An independent sports interview and presenter website at [theananyashow.com](htt
 | URL | Source |
 | --- | --- |
 | `/` | `index.html` |
-| `/interviews` | `functions/interviews/index.js`, a server-rendered archive of all published interviews |
+| `/interviews` | `functions/interviews/index.js`, the Voices tab: the collections by profession and the combined filters, in the Journeys layout |
+| `/interviews/all` | `functions/interviews/all.js`, All Interviews: the searchable archive of every published interview |
 | `/interviews/<guest-slug>` | `functions/interviews/[slug].js` |
 | `/interviews/<category-slug>` | Same route dispatcher, rendered with the shared `functions/_lib/interview-archive.js` template |
 | `/journeys` | `functions/journeys/index.js`, All Journeys and its combined filters |
 | `/journeys/<theme>` | `functions/journeys/[slug].js`, one page for each story collection |
-| `/journeys/for-you`, `story-vault`, `ask`, `sporting-world`, `career-pathways`, `watchlist` | Same route file, the pages in the For You menu. `/journeys/surprise` redirects to a random interview |
+| `/journeys/for-you`, `ask`, `career-pathways`, `watchlist` | Same route file, the pages in the For You menu. `/journeys/surprise` redirects to a random interview, the retired `/journeys/story-vault` to `/journeys/ask` with its search, and the retired `/journeys/sporting-world` to `/journeys` |
 | `/suggest-a-guest` | `functions/suggest-a-guest.js` |
 | `/about` | `about.html`, the Meet Ananya portfolio |
 | `/the-show` | `the-show.html` |
@@ -49,10 +50,10 @@ Interviews are organized by who the guest is. Journeys is organized by the story
 | `assets/story-themes.js` | The ten themes, in menu order, and their automatic rules |
 | `assets/story-discovery.js` | Theme matching, filters, career pathways and Story of the Day |
 | `functions/_lib/story-search.js` | Search over titles, notes, topics, milestones, quotes, chapters and transcripts |
-| `assets/story-storage.js` | Watchlist, choices and viewing history, kept only in the visitor's browser |
-| `functions/_lib/world-map.js` | Map outlines from Natural Earth (public domain) |
+| `assets/saved-data.js` | Watchlist, choices and viewing history, kept only in the visitor's browser, or until the tab closes if storage is blocked |
+| `assets/saved-labels.js` | “Saved to Watchlist” on cards without a Save button, such as the homepage's |
 
-The Interviews, Journeys and For You menus are defined together in `DROPDOWNS` in `assets/site.js`. A theme appears in the Journeys menu once it has a published interview.
+The Voices, Journeys and For You menus are defined together in `DROPDOWNS` in `assets/site.js`. A theme appears in the Journeys menu once it has a published interview.
 
 New interviews appear in Journeys without a deployment. Themes are chosen in this order:
 
@@ -62,13 +63,15 @@ New interviews appear in Journeys without a deployment. Themes are chosen in thi
 
 Run `node scripts/review-story-themes.mjs` after publishing. It lists automatic matches, interviews without a theme and excerpts that no longer match the published notes.
 
-Add `quotes`, `transcript` and `countries` in `assets/editorial.js`, and `chapters` in `assets/story-profiles.js`, only after checking them against the recording. They then appear in the Story Vault, on the interview page and in Ask the Show, with links to the exact moment. The notes can also hold chapters, one `12:30 Title` line each. No transcripts, chapters or quotes have been added yet, so results currently come from the show notes and are labelled that way.
+Add `quotes`, `transcript` and `countries` in `assets/editorial.js`, and `chapters` in `assets/story-profiles.js`, only after checking them against the recording. They then appear on the interview page and in Ask the Show, with links to the exact moment. The notes can also hold chapters, one `12:30 Title` line each. No transcripts, chapters or quotes have been added yet, so results currently come from the show notes and are labelled that way.
 
-After editing `assets/story-discovery.css` or a Journeys script, raise its `?v=` number wherever it is loaded.
+After editing `assets/story-discovery.css`, raise the `?v=` number in `STORY_STYLES` in `functions/_lib/journeys.js`. After editing a Journeys script, raise its number wherever it is loaded.
 
 ### Ask the Show
 
-Ask the Show is a normal search until AI answers are enabled. With them on, a visitor can press **Write an Answer**. The server sends the matching passages and the question to the Claude API and shows only cited statements. If the interviews don't support an answer, the page says so.
+Ask the Show is the one search for keywords, guests, professions, sports, themes and questions. It opens with only a text box and up to four example questions. Interviews appear after a search, and **Clear** returns to that opening screen. A shared link with `?theme=` still lists or narrows to one story collection. It is a normal search until AI answers are enabled. With them on, a visitor can press **Write an Answer**. The server sends the matching passages and the question to the Claude API and shows only cited statements. If the interviews don't support an answer, the page says so.
+
+The search also covers professions, sports and documented countries, corrects a one-letter slip in a guest's name, and names any word the results don't mention. The examples are the first four entries of `askQuestions` in `functions/journeys/[slug].js` that match the archive.
 
 This is a paid external service. To enable it:
 
@@ -119,7 +122,7 @@ The public overlay in `assets/editorial.js` accepts these optional fields. Omit 
 | `collections` | Verified collection keys |
 | `publicationStatus`, `seo` | Visibility override and optional `{ title, description, image }` metadata |
 
-The All Interviews archive renders every published interview newest first, including interviews with incomplete metadata. The Interviews navigation link opens the archive and its submenu links to the eight profession pages. The archive and profession pages share one server-rendered template.
+The All Interviews archive renders every published interview newest first, including interviews with incomplete metadata. The Voices tab opens the profession collections at `/interviews`, and its submenu links to that page (All Voices) and the eight profession pages. The archive is linked from the landing page. The archive and profession pages share one server-rendered template. The landing page shares its masthead and collection list with Journeys (`mastheadPage` and `collectionContents` in `functions/_lib/journeys.js`). The combined filters on both landing pages come from `functions/_lib/interview-finder.js`, so they return the same interviews. Interview cards on both sections and in Related Interviews come from `storyCard` in the same file, with Save to Watchlist at the bottom. Each profession page ends with More Voices, which lists the other professions. Interview counts are calculated from the feed. `categoryCovers` in `assets/guest-profiles.js` picks the cover for each profession, and the newest interview is used without one.
 
 The search bar on All Interviews (`assets/interview-search.js` and `assets/interview-search.css`) filters the cards already on the page by guest, title, notes, role and category. New interviews become searchable automatically, and the category links on search results come from the same rules as the profession pages. After editing either file, raise its `?v=` number in `functions/_lib/interview-archive.js`. Run `node tests/interviews.mjs` for the archive, search and category checks.
 

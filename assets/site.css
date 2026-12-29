@@ -104,6 +104,7 @@ ul, ol { padding: 0; }
 .tile__media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: var(--ink); }
 .tile__media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
 .tile:hover .tile__media img, .tile:focus-visible .tile__media img { transform: scale(1.04); }
+.tile__saved { position: absolute; inset: auto auto 10px 10px; padding: 5px 10px; border-radius: var(--r-tile); background: var(--accent); color: var(--ink); font-size: .8rem; font-weight: 600; line-height: 1.3; }
 .tile__name { font: 700 clamp(21px, 2.2vw, 29px)/1.12 var(--serif); letter-spacing: -.01em; }
 .tile__meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 32px 0; color: var(--muted); text-align: center; }
@@ -236,7 +237,7 @@ img.art--contain { object-fit: contain !important; background: #10151e; }
   transition: text-decoration-color .2s; font-size: .875rem; font-weight: 600;
 }
 .header__nav a:hover, .header__nav a:is([aria-current], [data-active]) { text-decoration-color: var(--accent-ink); }
-/* Every tab with a dropdown: Interviews, Journeys and For You. The header layout below and `desktop` in site.js share one breakpoint. */
+/* Every tab with a dropdown: Voices, Journeys and For You. The header layout below and `desktop` in site.js share one breakpoint. */
 .header__interviews { position: relative; }
 .header__interviews-label { display: flex; align-items: center; }
 .header__submenu-toggle {

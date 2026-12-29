@@ -434,7 +434,7 @@ export function sanitizeHtml(html) {
 }
 
 /* ---------- interview cards (browser and server) ---------- */
-export function tileHTML(ep, { fullTitle = false } = {}) {
+export function tileHTML(ep, { fullTitle = false, description = '' } = {}) {
   const { role, cover, photo, photoAlt } = ep.details || {};
   const heading = fullTitle ? ep.title : roleOf(ep);
   return `
@@ -445,6 +445,7 @@ export function tileHTML(ep, { fullTitle = false } = {}) {
           <span class="tile__name">${esc(ep.guest)}</span>
           ${role ? `<span class="tile__role">${esc(role)}</span>` : ''}
           ${heading ? `<span class="tile__title">${esc(heading)}</span>` : ''}
+          ${description ? `<span class="tile__description">${esc(description)}</span>` : ''}
           <span class="tile__action">Explore Interview</span>
         </span>
       </a>`;

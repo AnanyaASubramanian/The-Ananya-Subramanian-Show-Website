@@ -118,7 +118,7 @@ import { storyThemes, themePath } from './story-themes.js';
 
 const NAV = [
   ['home', '/', 'Home'],
-  ['guests', '/interviews', 'Interviews'],
+  ['guests', '/interviews', 'Voices'],
   ['journeys', '/journeys', 'Journeys'],
   ['about', '/about', 'Meet Ananya'],
   ['the-show', '/the-show', 'The Show'],
@@ -131,9 +131,7 @@ const NAV = [
 // The For You menu. The first page is also where the For You tab itself leads.
 export const forYouPages = [
   { slug: 'for-you', label: 'Recommended for You' },
-  { slug: 'story-vault', label: 'The Story Vault' },
   { slug: 'ask', label: 'Ask the Show' },
-  { slug: 'sporting-world', label: 'The Sporting World' },
   { slug: 'career-pathways', label: 'Career Pathways' },
   { slug: 'watchlist', label: 'My Watchlist' },
 ];
@@ -143,9 +141,9 @@ export const forYouPages = [
 // then compares the menu with the published interviews (see checkPublished).
 const DROPDOWNS = {
   guests: ({ industryAvailable }) => ({
-    id: 'interviews', label: 'Interview categories', within: ['episode', 'interview-category'],
+    id: 'interviews', label: 'Voices by profession', within: ['episode', 'interview-category'],
     check: industryAvailable === undefined ? ' data-check-industry' : '',
-    items: [['/interviews', 'All Interviews'], ...interviewCategories
+    items: [['/interviews', 'All Voices'], ...interviewCategories
       .filter(({ slug }) => slug !== sportsIndustrySlug || industryAvailable).map(({ slug, title }) => [categoryPath(slug), title])],
   }),
   journeys: ({ themes }) => ({
@@ -623,5 +621,8 @@ if (isBrowser) {
   };
   document.addEventListener('load', (e) => { if (e.target.matches && e.target.matches('img.art')) checkArt(e.target); }, true);
   $$('img.art').forEach((img) => { if (img.complete) checkArt(img); });
+
+  // Optional, so a failure here never affects the rest of the page.
+  import('./saved-labels.js').catch(() => {});
 
 }

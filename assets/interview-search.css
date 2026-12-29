@@ -20,15 +20,10 @@
 .interview-search__status:not(:empty) { margin-top: 12px; }
 .interview-search-empty { max-width: 60ch; padding-top: 22px; border-top: 1px solid var(--accent); color: var(--muted); }
 
-/* With a search active, the categories sit inside the card, under its link. */
+/* With a search active, the categories sit inside the card, above its Save button. */
 .result { display: flex; flex-direction: column; min-width: 0; }
-.result .tile { flex: 1; }
-.result:has(.result__tags:not([hidden])) .tile { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
-.result__tags {
-  display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0 clamp(13px, 2vw, 22px) clamp(13px, 2vw, 22px);
-  border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-tile) var(--r-tile); background: var(--card);
-}
-.tile:is(:hover, :focus-visible) + .result__tags { border-color: var(--accent-ink); }
+.result .story-card { flex: 1; }
+.result__tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0 clamp(13px, 2vw, 22px) 14px; }
 .result__tags a {
   display: inline-flex; align-items: center; min-height: 32px; padding: 4px 11px; border: 1px solid var(--accent);
   border-radius: 999px; background: var(--paper); color: var(--ink); font-size: .78rem; font-weight: 600; line-height: 1.25; text-decoration: none;

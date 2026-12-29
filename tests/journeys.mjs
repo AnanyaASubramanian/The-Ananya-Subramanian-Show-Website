@@ -8,14 +8,13 @@ import { onRequestGet as sitemap } from '../functions/sitemap.xml.js';
 import { onRequestGet as suggest } from '../functions/suggest-a-guest.js';
 import { onRequestPost as analytics } from '../functions/analytics.js';
 import { getEpisodes } from '../functions/_lib/feed.js';
-import { chaptersOf, searchStories } from '../functions/_lib/story-search.js';
-import { countryPoints } from '../functions/_lib/world-map.js';
+import { chaptersOf, correctNames, searchStories, unmatchedWords } from '../functions/_lib/story-search.js';
 import { forYouPages, headerHTML } from '../assets/site.js';
 import { interviewDetails, upcomingInterviews } from '../assets/editorial.js';
 import { guestProfiles } from '../assets/guest-profiles.js';
 import { affiliations, storyProfiles, themeCovers } from '../assets/story-profiles.js';
-import { careerPathways, countryGroup, countryGroups, declaredThemes, guestConnections, storyOfTheDay, storyTags, storyThemes, themeFor } from '../assets/story-discovery.js';
-import { clearSaved, readSaved, recordView, writeSaved } from '../assets/story-storage.js';
+import { careerPathways, declaredThemes, guestConnections, storyOfTheDay, storyTags, storyThemes, themeFor } from '../assets/story-discovery.js';
+import { bindSaveButtons, clearSaved, readSaved, recordView, storageMode, writeSaved } from '../assets/saved-data.js';
 
 const day = (n) => new Date(Date.now() - n * 864e5).toUTCString();
 const entry = (guid, title, notes, ago = 1) => `<item><title><![CDATA[${title}]]></title><description><![CDATA[${notes}]]></description><guid>${guid}</guid><pubDate>${day(ago)}</pubDate><itunes:duration>1800</itunes:duration></item>`;
@@ -43,11 +42,11 @@ for (const [guid, profile] of Object.entries(storyProfiles)) {
   for (const key of profile.affiliations ?? []) assert.ok(Object.hasOwn(affiliations, key), `${guid} ${key}`);
 }
 for (const [theme, guid] of Object.entries(themeCovers)) assert.ok(storyProfiles[guid].themes[theme], `The cover for ${theme} must belong to it`);
+const countryTypes = ['Sporting representation', 'Youth sporting representation', 'Birthplace', 'Upbringing', 'Played in', 'Professional association', 'Organization', 'Guest background', 'Nationality'];
 for (const [key, { countries = [] }] of Object.entries(interviewDetails)) for (const { code, type } of countries) {
-  assert.ok(countryPoints[code], `${key}: ${code} has no place on the map`);
-  assert.ok(countryGroups.some(({ types }) => types.includes(type)), `${key}: “${type}” is not a known association`);
+  assert.match(code, /^[A-Z]{2}$/, key);
+  assert.ok(countryTypes.includes(type), `${key}: “${type}” is not a known association`);
 }
-assert.equal(countryGroup('Birthplace').key, 'birthplace');
 
 /* ---------- classification of new interviews ---------- */
 await publish(
@@ -90,6 +89,15 @@ for (const query of ['', 'the', '???', 'quantum physics', 'who won the 1998 supe
 assert.deepEqual(chaptersOf(get(uzma)).map(({ seconds }) => seconds), [0, 90, 725]);
 assert.deepEqual(chaptersOf(get('plain')), []);
 assert.equal(searchStories(list, 'first cap')[0].passages[0].seconds, 725);
+// Professions and countries are searchable, and a match on them is shown as interview details.
+assert.ok(searchStories(list, 'physiotherapists')[0].passages.some(({ kind }) => kind === 'profile'));
+assert.equal(top('Pakistan'), uzma);
+// A one-letter slip in a guest's name is corrected. Words the archive uses, and unknown names, are left alone.
+assert.equal(correctNames(list, 'What did Sindu say?'), 'What did Sindhu say?');
+for (const query of ['pressure', 'Virat', 'quantum physics', 'captaincy']) assert.equal(correctNames(list, query), query);
+const missed = (query) => unmatchedWords(searchStories(list, query), query);
+assert.deepEqual(missed('How old is Sindhu Sriharsha?'), ['old']);
+assert.deepEqual(missed('How do athletes handle pressure?'), []);
 
 /* ---------- pages ---------- */
 // The items of one dropdown, as [path, label, attributes].
@@ -134,20 +142,59 @@ assert.equal(result.headers.get('Cache-Control'), 'private, no-store');
 assert.deepEqual(await filtered('theme=made-up&role=Wizard'), []);
 // Visitors' text is always escaped.
 const attack = encodeURIComponent('"><script>alert(1)</script>');
-for (const path of [`/journeys?topic=${attack}`, `/journeys?guest=${attack}`, `/journeys/story-vault?q=${attack}`, `/journeys/ask?q=${attack}`]) {
+for (const path of [`/journeys?topic=${attack}`, `/journeys?guest=${attack}`, `/journeys/ask?q=${attack}`, `/journeys/ask?theme=${attack}`]) {
   assert.ok(!(await visit(path)).html.includes('<script>alert'), path);
 }
-result = await visit('/journeys/story-vault?q=pressure');
+result = await visit('/journeys/ask?q=pressure');
 assert.ok(result.html.includes('<mark>pressure</mark>') && result.html.includes('not direct quotes'));
-result = await visit('/journeys/story-vault?q=first+cap');
+result = await visit('/journeys/ask?q=first+cap');
 assert.ok(result.html.includes('href="/interviews/uzma-iftikhar#t=725"'));
 result = await visit('/journeys/ask?q=pressure');
 assert.ok(result.html.includes('Interviews that speak to this') && !result.html.includes('data-ask='), 'Without AI settings the page is a search');
 assert.ok((await visit('/journeys/ask?q=quantum+physics')).html.includes('can’t answer that yet'));
+result = await visit('/journeys/ask');
+assert.equal(result.html.match(/<form /g).length, 1, 'One search');
+const suggested = [...result.html.matchAll(/href="(\/journeys\/ask\?[^"]+)"/g)].map((match) => match[1]);
+assert.ok(suggested.length >= 3 && suggested.length <= 4, 'At most four example questions');
+// Before a search there is nothing but the masthead, one text box and the examples.
+const opening = result.html.match(/<main.*<\/main>/s)[0];
+assert.ok(!/<select|<h2|<h3|<img|href="\/interviews|ask-result|journeys-foot/.test(opening) && opening.includes('type="submit">Ask</button>'));
+for (const path of suggested) assert.ok((await visit(path)).html.includes('class="ask-result"'), `${path} has an answer`);
+// Clear restores the welcome questions, which wait on the page behind any results.
+assert.ok(result.html.includes('data-ask-clear') && result.html.includes('data-ask-welcome>') && !result.html.includes('data-ask-results'));
+assert.match((await visit('/journeys/ask?q=pressure')).html, /data-ask-results>.*data-ask-welcome hidden>/s);
+// A shared link to a theme lists its collection, and narrows a search.
+result = await visit('/journeys/ask?theme=life-beyond-sport');
+assert.ok(result.html.includes('href="/interviews/sindhu-sriharsha"') && !result.html.includes('<select') && !result.html.includes('uzma-iftikhar'));
+assert.ok(result.html.includes('data-save-episode="sindhu-sriharsha"') && result.html.includes('>Explore Interview<'));
+assert.ok((await visit('/journeys/ask?theme=life-beyond-sport&q=uzma')).html.includes('nothing on “uzma”'));
+// A theme asked for by name brings its own interviews first.
+for (const query of ['Life Beyond Sport', 'stories about life beyond sport', 'Leadership and Resilience', 'Breaking barriers']) {
+  const { slug } = storyThemes.find(({ title }) => query.toLowerCase().includes(title.toLowerCase().replace('&', 'and')));
+  const members = list.filter((ep) => storyTags(ep).some((tag) => tag.slug === slug));
+  const found = searchStories(list, query, { limit: 99 }).slice(0, members.length).map(({ ep }) => ep.guid);
+  assert.deepEqual(found.sort(), members.map(({ guid }) => guid).sort(), query);
+}
+// The retired Story Vault leads here, with its search.
+result = await visit('/journeys/story-vault?q=pressure&theme=life-beyond-sport');
+assert.deepEqual([result.status, result.headers.get('Location')], [301, 'https://theananyashow.com/journeys/ask?q=pressure&theme=life-beyond-sport']);
+assert.equal((await visit('/journeys/story-vault')).headers.get('Location'), 'https://theananyashow.com/journeys/ask');
+result = await visit('/journeys/ask?q=how+old+is+sindu');
+assert.ok(result.html.includes('The closest interviews') && result.html.includes('don’t mention “old”') && result.html.includes('Showing results for “how old is Sindhu”') && result.html.includes('href="/interviews/sindhu-sriharsha"'));
+result = await visit('/journeys/ask?q=tell+me+about+an+interview');
+assert.ok(result.html.includes('Add a topic') && !result.html.includes('can’t answer that yet'));
+assert.ok((await visit('/journeys/watchlist')).html.includes('Your watchlist is saved on this browser. Private browsing or clearing browser data may remove saved interviews.'));
+// Cards hold the description and no visible themes. The themes stay in the background for recommendations.
+result = await visit('/journeys/life-beyond-sport');
+const card = result.html.match(/<article class="story-card".*?<\/article>/s)[0];
+assert.ok(card.includes(`data-themes="${themes(sindhu).join(' ')}"`) && /data-roles="[^"]+"/.test(card));
+assert.ok(card.match(/<a class="tile".*?<\/a>/s)[0].toLowerCase().includes(`<span class="tile__description">${kept.toLowerCase()}`));
+assert.ok(card.includes('Explore Interview') && card.includes('data-save-episode="sindhu-sriharsha"'));
+assert.ok(!card.includes('From the show notes') && !card.includes('href="/journeys/'));
+assert.ok(result.html.includes('Filter this collection'));
+// The retired Sporting World page leads to Journeys.
 result = await visit('/journeys/sporting-world?country=PK');
-assert.ok(result.html.includes('<h3>Upbringing</h3>') && !result.html.includes('<h3>Birthplace</h3>') && !result.html.includes('<h3>Sporting representation</h3>'));
-result = await visit('/journeys/sporting-world?country=US');
-assert.ok(result.html.includes('<h3>Sporting representation</h3>') && result.html.includes('<h3>Professional association</h3>'));
+assert.deepEqual([result.status, result.headers.get('Location')], [301, 'https://theananyashow.com/journeys']);
 for (const { slug } of careerPathways) assert.equal((await visit(`/journeys/career-pathways?path=${slug}`)).status, 200);
 assert.ok((await visit('/journeys/career-pathways?path=journalists')).html.includes('No guest from this field has been published yet'));
 assert.ok((await visit('/journeys/career-pathways?path=founders')).html.includes('Co-founded Aspire Cricket'));
@@ -173,9 +220,9 @@ assert.ok(!html.includes('Keep Exploring') && !html.includes('Defining Moments')
 /* ---------- navigation, homepage, sitemap and suggestions ---------- */
 const header = headerHTML('home', '/');
 const topLevel = [...header.replace(/<ul class="header__submenu".*?<\/ul>/gs, '').matchAll(/<a[^>]*>([^<]+)<\/a>/g)].map((match) => match[1]);
-assert.deepEqual(topLevel, ['Home', 'Interviews', 'Journeys', 'Meet Ananya', 'The Show', 'Work With Ananya', 'Be a Guest', 'For You', 'Watch the Show', 'Watch the Show']);
+assert.deepEqual(topLevel, ['Home', 'Voices', 'Journeys', 'Meet Ananya', 'The Show', 'Work With Ananya', 'Be a Guest', 'For You', 'Watch the Show', 'Watch the Show']);
 assert.deepEqual(menuItems(header, 'journeys').map(([, label]) => label), ['All Journeys', ...storyThemes.map(({ title }) => title.replace('&', '&amp;'))]);
-assert.deepEqual(menuItems(header, 'for-you').map(([, label]) => label), ['Recommended for You', 'The Story Vault', 'Ask the Show', 'The Sporting World', 'Career Pathways', 'My Watchlist']);
+assert.deepEqual(menuItems(header, 'for-you').map(([, label]) => label), ['Recommended for You', 'Ask the Show', 'Career Pathways', 'My Watchlist']);
 assert.equal(header.match(/aria-expanded="false" aria-controls="(?:interviews|journeys|for-you)-submenu"/g).length, 3);
 assert.ok(header.includes('id="journeys-submenu" data-check-themes'), 'A static page checks its themes in the browser');
 // A page that knows the archive lists only themes with a published interview.
@@ -192,8 +239,8 @@ assert.equal(home.match(/\/journeys/g).length, 1);
 const xml = await (await sitemap({ env: {} })).text();
 const urls = [...xml.matchAll(/<loc>([^<]+)/g)].map((match) => match[1]);
 assert.equal(new Set(urls).size, urls.length);
-for (const path of ['/journeys', '/journeys/story-vault', '/journeys/breaking-barriers', '/suggest-a-guest', '/interviews/uzma-iftikhar', '/interviews/athletes']) assert.ok(urls.includes(`https://theananyashow.com${path}`), path);
-assert.ok(!xml.includes('watchlist') && !xml.includes('surprise'));
+for (const path of ['/journeys', '/journeys/ask', '/journeys/breaking-barriers', '/suggest-a-guest', '/interviews/uzma-iftikhar', '/interviews/athletes']) assert.ok(urls.includes(`https://theananyashow.com${path}`), path);
+assert.ok(!xml.includes('story-vault') && !xml.includes('watchlist') && !xml.includes('surprise') && !xml.includes('sporting-world'));
 assert.ok(!(await (await suggest()).text()).includes('data-inquiry="Question"'), 'Questions open only for an announced guest');
 upcomingInterviews.push({ title: 'Asha Verma', date: new Date(Date.now() + 864e5).toISOString(), confirmed: true, approved: true }, { title: 'Private Guest', date: new Date(Date.now() + 864e5).toISOString(), confirmed: true, approved: false });
 html = await (await suggest()).text();
@@ -218,7 +265,46 @@ assert.deepEqual(readSaved('interests'), []);
 assert.ok(clearSaved() && !store.size);
 globalThis.localStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
 assert.deepEqual(readSaved('watchlist'), []);
-assert.equal(writeSaved('watchlist', ['a']), false);
+assert.equal(writeSaved('watchlist', ['a']), '');
+assert.equal(storageMode(), '');
+// With only session storage, saving works until the tab closes.
+const memory = (map) => ({ getItem: (key) => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: (key) => map.delete(key) });
+const session = new Map();
+globalThis.sessionStorage = memory(session);
+assert.equal(storageMode(), 'session');
+assert.equal(writeSaved('watchlist', ['a']), 'session');
+assert.deepEqual(readSaved('watchlist'), ['a']);
+assert.ok(clearSaved() && !session.size);
+// Full storage: the list already there still counts, and the newest change wins until it can be stored.
+const full = new Map([['ananya-watchlist-v1', '["old"]']]);
+globalThis.localStorage = { ...memory(full), setItem() { throw new Error('quota'); } };
+assert.deepEqual(readSaved('watchlist'), ['old']);
+writeSaved('watchlist', ['new', 'old']);
+assert.deepEqual(readSaved('watchlist'), ['new', 'old']);
+globalThis.localStorage = memory(full);
+assert.equal(writeSaved('watchlist', readSaved('watchlist')), 'browser');
+assert.ok(!session.size && full.get('ananya-watchlist-v1') === '["new","old"]');
+// Merely touching a blocked storage area may throw.
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('denied'); } });
+assert.equal(storageMode(), 'session');
+// Two groups of buttons on one page stay in step.
+const events = new EventTarget();
+globalThis.addEventListener = events.addEventListener.bind(events);
+globalThis.dispatchEvent = events.dispatchEvent.bind(events);
+const group = () => {
+  const label = {};
+  const button = { dataset: { saveEpisode: 'x' }, setAttribute() {}, querySelector: () => label, closest: () => button };
+  const root = { querySelectorAll: () => [button], addEventListener: (_, handler) => { root.click = () => handler({ target: button }); } };
+  const said = [];
+  bindSaveButtons(root, { announce: (...args) => said.push(args) });
+  return { root, label, said };
+};
+const [one, two] = [group(), group()];
+one.root.click();
+assert.deepEqual([one.label.textContent, two.label.textContent], ['Saved to Watchlist', 'Saved to Watchlist']);
+assert.ok(one.said[0][0].includes('until you close this tab') && one.said[0][1] === false);
+two.root.click();
+assert.equal(one.label.textContent, 'Save to Watchlist');
 
 /* ---------- when the feed is down ---------- */
 globalThis.fetch = async () => { throw new Error('offline'); };

@@ -1,8 +1,8 @@
 // Search across everything published about the interviews: titles, show notes, discussion topics,
-// highlights, approved quotes, chapters and transcripts. Used by The Story Vault and Ask the Show.
+// highlights, approved quotes, chapters and transcripts. Used by Ask the Show.
 // It runs on the feed already in memory, so a search makes no extra request.
-import { fold, guestRoles } from '../../assets/discovery.js';
-import { notePassages, storyProfile, storyTags } from '../../assets/story-discovery.js';
+import { countryName, fold, guestRoles } from '../../assets/discovery.js';
+import { notePassages, storyProfile, storyTags, storyThemes } from '../../assets/story-discovery.js';
 
 export const passageKinds = {
   transcript: 'Transcript',
@@ -12,6 +12,7 @@ export const passageKinds = {
   milestone: 'Career milestone',
   topic: 'Discussion topic',
   notes: 'Show notes',
+  profile: 'Interview details',
 };
 // Only these record the guest's own words. Everything else is the show's description of the interview.
 export const guestWords = new Set(['transcript', 'quote']);
@@ -29,6 +30,9 @@ export function chaptersOf(ep) {
   return chapters.length >= 3 && chapters[0].seconds === 0 && chapters.every(({ seconds: at }, i) => !i || at > chapters[i - 1].seconds) ? chapters : [];
 }
 
+// The guest's professions, the sports covered and any documented countries, as shown on the interview page.
+const profileOf = (ep) => [...new Set([...guestRoles(ep), ...(ep.sports ?? []), ...(ep.details?.countries ?? []).map(({ code }) => countryName(code))])].join(' · ');
+
 export function passagesOf(ep) {
   const d = ep.details ?? {};
   const texts = (kind, list) => (list ?? []).filter((text) => typeof text === 'string' && text.trim()).map((text) => ({ kind, text: text.trim() }));
@@ -40,13 +44,21 @@ export function passagesOf(ep) {
     ...texts('milestone', storyProfile(ep).career),
     ...texts('topic', d.topics),
     ...notePassages(ep),
+    ...texts('profile', [profileOf(ep)]),
   ];
+}
+
+// The published passage that places an interview in a story theme.
+export function themePassage(ep, slug) {
+  const excerpt = storyTags(ep).find((tag) => tag.slug === slug)?.excerpt?.toLowerCase();
+  return excerpt ? passagesOf(ep).find(({ text }) => text.toLowerCase().includes(excerpt)) : undefined;
 }
 
 /* ---------- matching ---------- */
 const stop = new Set(('a about after all also am an and any are as at be been being but by can could did do does doing for from get gets had has have he her '
   + 'hers him his how i if in into is it its just like make makes many me might more most much my no not of off on one or our out own people really she should '
   + 'so some someone take takes than that the their them then there these they this those to too up us very was we were what when where which who why will with would you your '
+  + 'something anything everything someone anyone recommend recommendation suggest watch listen learn hear discuss discussed discusses speak speaks spoke share shared shares please '
   + 'happen happens happened tell talk talks say says said know find show story stories interview interviews episode guest guests ananya').split(' '));
 // Nearly every interview uses these words, so they only count beside a more specific one.
 const weak = new Set(['athlet', 'sport', 'player', 'cricket', 'cricketer', 'game', 'play', 'handl', 'deal', 'becom', 'sportsperson', 'team', 'thing', 'world', 'way', 'need', 'help', 'career', 'journey']);
@@ -69,13 +81,14 @@ const subjects = [
   ['mental health', 'mental', 'mentally', 'confidence', 'self-belief', 'mindset'],
   ['women', 'woman', 'girls', 'female', 'womens'],
   ['coach', 'coaches', 'coaching', 'mentor', 'mentoring', 'mentorship', 'player development'],
-  ['broadcasting', 'broadcaster', 'presenter', 'presenting', 'media', 'radio', 'on camera', 'anchor'],
+  ['broadcasting', 'broadcaster', 'presenter', 'presenting', 'commentary', 'commentator', 'media', 'radio', 'on camera', 'anchor'],
   ['analytics', 'analyst', 'analysis', 'data'],
-  ['moving', 'move', 'immigrate', 'immigration', 'new country', 'relocate', 'rebuild', 'rebuilt', 'rebuilding'],
-  ['retire', 'retirement', 'after professional', 'life after', 'transition', 'reinvention', 'new chapter'],
+  ['moving', 'move', 'immigrate', 'immigration', 'immigrant', 'emigrate', 'new country', 'relocate', 'rebuild', 'rebuilt', 'rebuilding'],
+  ['retire', 'retirement', 'after professional', 'life after', 'transition', 'career change', 'switching careers', 'reinvention', 'new chapter'],
   ['young', 'youth', 'junior', 'under-19', 'u19', 'u-19', 'next generation', 'emerging'],
   ['preparation', 'prepare', 'training', 'train', 'fitness', 'discipline', 'strength', 'conditioning'],
   ['founder', 'founded', 'founding', 'start', 'starting', 'entrepreneur', 'business', 'build', 'building', 'platform'],
+  ['usa', 'united states', 'america', 'american'],
   ['olympics', 'olympic', 'los angeles 2028', '2028'],
 ].map((list) => list.map((phrase) => tokens(phrase).map(stem).join(' ')));
 
@@ -104,7 +117,11 @@ function conceptsOf(terms) {
   return [...groups.values()];
 }
 
-const boosts = { transcript: 1.15, quote: 1.3, chapter: 1.1, highlight: 1.1, milestone: 0.9, topic: 1.05, notes: 1 };
+// The story theme a search names in full, such as "breaking barriers" or "leadership and resilience".
+const titleKey = (text) => ` ${tokens(text).filter((word) => word !== 'and').map(stem).join(' ')} `;
+const namedTheme = (query) => storyThemes.find(({ title }) => titleKey(query).includes(titleKey(title)))?.slug;
+
+const boosts = { transcript: 1.15, quote: 1.3, chapter: 1.1, highlight: 1.1, milestone: 0.9, topic: 1.05, notes: 1, profile: 0.8 };
 const stemmed = (text) => ` ${tokens(text).map(stem).join(' ')} `;
 
 // The interviews that answer a question best, each with its most relevant passages.
@@ -113,6 +130,8 @@ export function searchStories(episodes, query, { limit = 12, passages: perInterv
   if (!terms.size) return [];
   const pool = (theme ? episodes.filter((ep) => storyTags(ep).some(({ slug }) => slug === theme)) : episodes)
     .map((ep) => ({ ep, rows: passagesOf(ep).map((passage) => ({ ...passage, key: stemmed(passage.text) })) }));
+  const named = namedTheme(query);
+  const inNamed = (ep) => Boolean(named) && storyTags(ep).some(({ slug }) => slug === named);
   const total = pool.length || 1;
   const idf = new Map([...terms.keys()].map((term) => {
     const found = pool.filter(({ ep, rows }) => stemmed(`${ep.guest} ${ep.title}`).includes(` ${term} `) || rows.some(({ key }) => key.includes(` ${term} `))).length;
@@ -135,6 +154,7 @@ export function searchStories(episodes, query, { limit = 12, passages: perInterv
   const concepts = conceptsOf(terms);
   const needed = concepts.length > 2 ? Math.ceil(concepts.length * 0.6) : 1;
   return pool.filter(({ ep, rows }) => {
+    if (inNamed(ep)) return true;
     // Naming a guest is specific enough on its own.
     const names = stemmed([ep.guest, ...(ep.details?.aliases ?? [])].join(' '));
     if (needed === 1 || (ep.guest !== ep.title && concepts.some(([item]) => names.includes(` ${item} `)))) return true;
@@ -147,12 +167,52 @@ export function searchStories(episodes, query, { limit = 12, passages: perInterv
     const themes = score(stemmed(storyTags(ep).map(({ title }) => title).join(' ')));
     const value = (ranked[0]?.score ?? 0) + 0.4 * (ranked[1]?.score ?? 0) + 0.2 * (ranked[2]?.score ?? 0) + 0.8 * heading + 0.35 * themes;
     const chosen = ranked.slice(0, perInterview).map(({ key, score: _, ...row }) => row);
+    // The interviews in a theme that was asked for by name come first, with the reason they belong to it.
+    if (inNamed(ep)) {
+      const reason = themePassage(ep, named);
+      const others = chosen.filter(({ text }) => text !== reason?.text);
+      return { ep, score: value + 100, passages: (reason ? [reason, ...others] : chosen.length ? chosen : passagesOf(ep)).slice(0, perInterview) };
+    }
     // A match on the guest's name alone still shows what the interview covers.
     if (!chosen.length && value) chosen.push(...rows.slice(0, 1).map(({ key, ...row }) => row));
     return { ep, score: value, passages: chosen };
   }).filter(({ score: value }) => value > 0)
     .sort((a, b) => b.score - a.score || (b.ep.date || 0) - (a.ep.date || 0)).slice(0, limit);
 }
+
+/* ---------- what the archive could not match ---------- */
+const nameWords = (ep) => tokens([ep.guest === ep.title ? '' : ep.guest, ...(ep.details?.aliases ?? [])].join(' '));
+
+// One letter added, dropped, changed or swapped with its neighbor.
+function oneSlip(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1)
+    || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+// Corrects a small slip in a guest's name, such as "Sindu". A word used anywhere in the archive is left alone.
+export function correctNames(episodes, query) {
+  const known = new Set(episodes.flatMap((ep) => tokens([ep.title, ...passagesOf(ep).map(({ text }) => text)].join(' ')).map(stem)));
+  const names = [...new Set(episodes.flatMap(nameWords))].filter((name) => name.length > 4);
+  return query.replace(/[\p{L}\p{M}]{5,}/gu, (word) => {
+    const key = fold(word);
+    if (stop.has(key) || weak.has(stem(key)) || known.has(stem(key)) || names.includes(key)) return word;
+    const close = names.filter((name) => name[0] === key[0] && oneSlip(key, name));
+    return close.length === 1 ? close[0].replace(/^./, (letter) => letter.toUpperCase()) : word;
+  });
+}
+// Words in the question that none of these results mention, so the page can say what it did not find.
+export function unmatchedWords(results, query) {
+  const terms = readQuery(query);
+  const text = results.map(({ ep }) => stemmed([ep.guest, ep.title, ...(ep.details?.aliases ?? []), ...storyTags(ep).map(({ title }) => title), ...passagesOf(ep).map(({ text: passage }) => passage)].join(' '))).join('');
+  const missing = conceptsOf(terms).filter((items) => !items.some((item) => text.includes(` ${item} `))).flat();
+  return [...new Set(query.split(/[^\p{L}\p{M}\p{N}'’‘.-]+/u).map((word) => word.replace(/^[.'’‘-]+|(?:['’]s)?[.'’‘-]*$/gu, ''))
+    .filter((word) => word && !stop.has(fold(word)) && tokens(word).some((part) => missing.includes(stem(part)))))];
+}
+// False when a question holds only everyday words, such as "tell me about an interview".
+export const hasSubject = (query) => readQuery(query).size > 0;
 
 // Words to mark in a result. Weak words are left alone.
 export function matcher(query) {

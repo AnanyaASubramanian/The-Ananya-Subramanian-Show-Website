@@ -39,6 +39,18 @@ export const guestProfessions = [
   "Sports Industry Specialist"
 ];
 
+// The interview whose cover represents each profession on /interviews. Without one, the newest is used.
+export const categoryCovers = {
+  athletes: 'a521aaf4-0c0a-4771-9fb3-321c6f15b195', // Rushil Ugarkar
+  coaches: '0f5e5c46-cb9e-4a1b-a30c-9649c480c49d', // Kristopher Ramsaran
+  presenters: '3cb2eaf8-bbd5-41d6-b247-232280b9232b', // Mohor Chaudhuri
+  creators: 'cd1129aa-25e3-41b5-8a8c-ccdae1e3e789', // Disha Baradiya
+  'journalists-analysts': '53c91211-f824-4a71-8bdb-bf233641b3b8', // Unni Krishnan
+  founders: 'ddad01f4-f1b9-4bd6-b64d-9d8cfa2a8e3f', // Lloyd Jodah
+  leadership: '3579abff-be66-4215-b329-0b13f5869453', // Sindhu Sriharsha
+  'sports-industry-professionals': '428a1cbc-75e5-4d0c-a7d9-3815d549a77e', // Jaimin Pandya
+};
+
 export const guestProfiles = {
   // Jaimin Pandya
   "428a1cbc-75e5-4d0c-a7d9-3815d549a77e": {
