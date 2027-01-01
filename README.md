@@ -97,6 +97,7 @@ An answer with the default model is estimated at $0.02 to $0.03, and at most abo
 - `assets/site.js` holds the email address, channel links, RSS URL, shared navigation, footer, and audio player. If the public email changes, also update the static fallback addresses in `about.html`, `be-a-guest.html` and `work-with-me.html`.
 - Guest and partnership forms send directly to `EMAIL` in `assets/site.js` through Resend. See [Contact forms](#contact-forms). When a form field changes, update both the page and `functions/_lib/inquiry.js`. Each form also provides the direct address.
 - `assets/site.css` holds the palette, typography, responsive layouts and component styles.
+- `assets/audience.css` styles the audience figures. They are written directly in `the-show.html` (`#audience`) and `work-with-me.html`, and the media kit's are in `audienceFigures` in `assets/editorial.js`. Update all three together, and keep each platform and reporting period in its own entry.
 
 ## Preview and verify
 

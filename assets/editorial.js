@@ -7,7 +7,34 @@ export const presenterBio = [
 
 export const showreelUrl = '';
 export const mediaKitUrl = '';
-export const audienceFigures = []; // { label, value, source, asOf }
+// Media kit audience figures, one entry for each platform and reporting period. `lead` is optional text above the value.
+export const audienceFigures = [
+  {
+    platform: 'Spotify',
+    source: 'Spotify 2026 Wrapped for Creators',
+    figures: [
+      { lead: '2026 year-over-year', value: '+966%', label: 'audience growth' },
+      { lead: '2026 year-over-year', value: '+999%', label: 'new audience growth' },
+      { lead: '2026 year-over-year', value: '+225%', label: 'follower growth' },
+      { lead: '2026 year-over-year', value: '+999%', label: 'total consumption time growth' },
+      { lead: 'Played in', value: '12', label: 'countries worldwide' },
+      { lead: 'Growth outpaced', value: '99%', label: 'of other shows' },
+      { lead: 'Received more shares than', value: '84%', label: 'of other shows' },
+      { lead: 'Number one show for', value: '36', label: 'fans' },
+    ],
+  },
+  {
+    platform: 'Instagram',
+    source: 'Instagram Insights, December 2026 snapshot',
+    figures: [
+      { value: '20,133', label: 'total views' },
+      { value: '12,697', label: 'viewers' },
+      { value: '794', label: 'interactions' },
+      { value: '92.7%', label: 'of views from non-followers' },
+      { value: '344', label: 'followers recorded on December 29, 2026' },
+    ],
+  },
+];
 export const upcomingInterviews = []; // Public-safe { title, date, confirmed, approved }
 // Upcoming guests who may be named publicly. Used by the homepage and the question form.
 export const confirmedGuests = (now = Date.now()) => upcomingInterviews
